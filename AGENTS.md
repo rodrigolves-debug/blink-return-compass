@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Package changes are logged by a DB trigger into package_events and rows are archived (archived_at), never deleted — so no data is lost.
+- Return-sheet business rules live in src/lib/returns.ts with tests in src/lib/returns.test.ts.

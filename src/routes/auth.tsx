@@ -79,7 +79,12 @@ function AuthPage() {
         <div className="font-mono text-xs text-primary-foreground/50">Acesso restrito · dados confidenciais</div>
       </aside>
       <main className="grid-paper flex items-center justify-center p-6">
-        <form onSubmit={onSubmit} className="w-full max-w-sm rounded-md border bg-card p-8 shadow-sm">
+        <div className="w-full max-w-sm">
+        <div className="mb-6 flex items-center gap-3 lg:hidden">
+          <span className="grid h-10 w-10 place-items-center rounded-sm bg-accent font-mono text-lg font-bold text-accent-foreground">B</span>
+          <span className="font-semibold">Blink Retornos</span>
+        </div>
+        <form onSubmit={onSubmit} className="w-full rounded-md border bg-card p-8 shadow-sm">
           <h2 className="text-2xl font-bold">{mode === "in" ? "Entrar" : mode === "up" ? "Criar acesso" : "Recuperar senha"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">Use seu e-mail de trabalho.</p>
           <div className="mt-6 space-y-4">
@@ -108,6 +113,7 @@ function AuthPage() {
             )}
           </div>
         </form>
+        </div>
       </main>
     </div>
   );

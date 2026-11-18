@@ -215,9 +215,9 @@ function Scanner({ carrier, userEmail, existing }: { carrier: Carrier; userEmail
             <div className="relative flex-1">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary-foreground">{meta.codeLabel}</span>
               <Input ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)} placeholder={meta.hint}
-                className="h-14 pl-16 font-mono text-lg uppercase tracking-wider" autoComplete="off" spellCheck={false} />
+                className="h-14 pl-16 font-mono text-base sm:text-lg uppercase tracking-wider" autoComplete="off" spellCheck={false} />
             </div>
-            <Button type="submit" className="h-14 px-8" disabled={add.isPending || !code.trim()}>Salvar</Button>
+            <Button type="submit" className="h-14 px-4 sm:px-8" disabled={add.isPending || !code.trim()}>Salvar</Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <Input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="Cidade (opcional, fica fixa)" />
@@ -350,8 +350,8 @@ function PackageList({ carrier, rows, loading, userEmail }: { carrier: Carrier; 
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-md border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border bg-card">
+        <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-muted text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="w-10 p-3" />

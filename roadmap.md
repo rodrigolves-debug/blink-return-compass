@@ -2,3 +2,4 @@
 - [x] Importar SOC com prévia, confirmação transacional, prova e idempotência.
 - [x] Importar PNR e conciliar com confirmações comprovadas.
 - [x] Histórico de arquivos/linhas, testes e verificação com sessão, sem publicar.
+- [x] Correção auditável dos 106 pacotes sem comprovante e da folha antiga, com teste da proteção e verificação.

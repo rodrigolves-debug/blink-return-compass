@@ -363,6 +363,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_correct_unconfirmed_soc: {
+        Args: { new_row: Json; old_row: Json }
+        Returns: boolean
+      }
       confirm_sheet_import: {
         Args: {
           p_carrier: Database["public"]["Enums"]["carrier"]

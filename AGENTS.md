@@ -37,3 +37,4 @@ use the editor.
 - Store original sheet bytes with protected import records and fingerprint per kind/carrier; repeat confirmation returns the existing import to prevent duplicate history and stage changes.
 - PNR outcomes are derived from stage plus confirmed import evidence, including archived packages; no reconciliation physically removes PNR source rows.
 - Import history invalidation uses data-free private per-user broadcasts after the import transaction; original file bytes must never enter realtime payloads.
+- SOC correction is guarded by the database predicate tested against a minted team session: only unproven sent-to-base transitions with cleared shipping metadata and unchanged identity are allowed; imported proof is immutable.

@@ -80,11 +80,6 @@ function AuthPage() {
           <h1 className="mt-4 max-w-md text-5xl font-extrabold leading-[1.05]">Para uma entrega eficiente, vem com a Blink Logística Inteligente.</h1>
           <p className="mt-6 max-w-sm text-primary-foreground/70">Shopee, iMile e Total Express num só lugar — com histórico salvo e folha de devolução pronta pra imprimir.</p>
         </div>
-        <img
-          src={blinkTruck.url}
-          alt="Caminhão de entrega da Blink Logística Inteligente"
-          className="-mr-12 ml-auto max-h-[min(240px,26vh)] w-auto self-end object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.35)]"
-        />
         <div className="font-mono text-xs text-primary-foreground/50">Acesso restrito · dados confidenciais</div>
       </aside>
       <main className="grid-paper flex items-center justify-center p-6">
@@ -98,7 +93,7 @@ function AuthPage() {
         <img
           src={blinkTruck.url}
           alt="Caminhão de entrega da Blink Logística Inteligente"
-          className="mx-auto mb-6 h-32 w-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.18)] lg:hidden"
+          className="mx-auto mb-6 h-36 w-auto object-contain drop-shadow-[0_12px_20px_rgba(18,32,47,0.18)] sm:h-40"
         />
         <form onSubmit={onSubmit} className="w-full rounded-md border bg-card p-8 shadow-sm">
           <h2 className="text-2xl font-bold">{mode === "in" ? "Entrar" : mode === "up" ? "Criar acesso" : "Recuperar senha"}</h2>

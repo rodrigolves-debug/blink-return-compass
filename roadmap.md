@@ -6,3 +6,5 @@
 - [x] Corrigir leitura de SPX Tracking Number e verificar a folha real sem confirmar baixa.
 - [x] Reduzir consultas repetidas e avaliar lentidão, com testes e verificação de navegação.
 - [x] Substituir abas globais por menu lateral agrupado e painel móvel acessível; verificar desktop/celular sem publicar.
+- [x] Adicionar Relatórios com filtros, indicadores, gráficos, faixas e exportação paginada sem alterar dados.
+- [x] Testar definições, filtros e exportação; verificar Relatórios com sessão em desktop/celular, sem publicar.

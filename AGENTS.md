@@ -41,3 +41,4 @@ use the editor.
 - Keep query data fresh for 30 seconds and coalesce row-change bursts before invalidation to avoid duplicate reads; mutations and confirmed-import broadcasts still invalidate immediately.
 - Use the same tracking-header matcher for header discovery and column selection, including SPX Tracking Number, so browser previews and authenticated reparsing agree.
 - Keep grouped global navigation in Shell, shared by the collapsible desktop sidebar and Radix mobile Sheet, so all modules retain identical navigation and accessible mobile focus handling.
+- Reports use a dedicated read-only paginated active-package query and pure analytics/export functions, so volume definitions are testable without database writes; URL search holds report and detail filters, and current stock is independent of the flow period.

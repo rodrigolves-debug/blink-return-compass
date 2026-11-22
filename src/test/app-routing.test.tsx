@@ -14,4 +14,10 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("keeps /relatorios inside the authenticated subtree", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/relatorios");
+    expect(matches.map((match) => match.routeId)).toContain("/_authenticated");
+    expect(matches.at(-1)?.routeId).toBe("/_authenticated/relatorios");
+  });
 });

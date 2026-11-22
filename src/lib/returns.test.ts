@@ -99,6 +99,20 @@ describe("conciliação PNR", () => {
 });
 
 describe("arquivos de importação", () => {
+  it("reconhece SPX Tracking Number e concilia Return e Forward sem alterar os pacotes", () => {
+    const packages = [pkg("1", "BR2636055547699", "devolucao"), pkg("2", "BR263203415891Q", "pudo")];
+    const before = structuredClone(packages);
+    const parsed = linesFromGrid([
+      ["No", "SPX Tracking Number", "District", "Scan Time", "Weight(kg)", "Journey Type"],
+      [1, "BR2636055547699", "Jeremoabo", "20-09-2026 13:01", 7.938, "Return"],
+      [2, "BR263203415891Q", "Rio de Janeiro", "19-09-2026 14:52", 2, "Forward"],
+      [3, "", "", "", "", ""],
+    ]);
+    expect(parsed.error).toBeNull();
+    expect(parsed.lines.map((l) => l.code)).toEqual(["BR2636055547699", "BR263203415891Q", ""]);
+    expect(checkSheet(parsed.lines, packages, "shopee").map((r) => r.result)).toEqual(["na_base", "na_base", "divergencia"]);
+    expect(packages).toEqual(before);
+  });
   it("CSV preserva identificador com zeros e observação com quebra de linha", () => {
     const result = readSheetBytes(new TextEncoder().encode('Tracking Number,Journey Type,Observação\n00123,Return,"linha 1\nlinha 2"'), "folha.csv");
     expect(result.lines[0]?.code).toBe("00123");

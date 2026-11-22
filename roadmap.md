@@ -3,3 +3,5 @@
 - [x] Importar PNR e conciliar com confirmações comprovadas.
 - [x] Histórico de arquivos/linhas, testes e verificação com sessão, sem publicar.
 - [x] Correção auditável dos 106 pacotes sem comprovante e da folha antiga, com teste da proteção e verificação.
+- [x] Corrigir leitura de SPX Tracking Number e verificar a folha real sem confirmar baixa.
+- [x] Reduzir consultas repetidas e avaliar lentidão, com testes e verificação de navegação.

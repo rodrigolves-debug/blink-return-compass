@@ -20,12 +20,16 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
   const navigate = useNavigate();
 
   useEffect(() => {
+    let refresh: ReturnType<typeof setTimeout> | undefined;
     const ch = supabase.channel(`live-${Math.random().toString(36).slice(2)}`);
     for (const t of ["packages", "pnr_items", "return_batches"]) {
-      ch.on("postgres_changes", { event: "*", schema: "public", table: t }, () => qc.invalidateQueries());
+      ch.on("postgres_changes", { event: "*", schema: "public", table: t }, () => {
+        if (refresh !== undefined) clearTimeout(refresh);
+        refresh = setTimeout(() => { void qc.invalidateQueries(); }, 250);
+      });
     }
     ch.subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { if (refresh !== undefined) clearTimeout(refresh); void supabase.removeChannel(ch); };
   }, [qc]);
 
   useEffect(() => {

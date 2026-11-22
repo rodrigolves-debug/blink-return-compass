@@ -133,13 +133,16 @@ export function fullRows(pkgs: PackageRow[]) {
 
 export type SheetLine = { row: number; code: string; journey: string | null; carrier?: string | null; raw: Record<string, unknown> };
 
+const CODE_HEADER = /^(?:spx\s+)?tracking(?:\s+number)?$|^(?:código|codigo|br|awb)$/i;
+const isCodeHeader = (value: unknown) => CODE_HEADER.test(String(value ?? "").trim());
+
 /** Keeps every non-empty row and positional raw headings, including repeated headings. */
 export function linesFromGrid(grid: unknown[][], kind: "soc" | "pnr" = "soc"): { lines: SheetLine[]; error: string | null } {
-  const headerIdx = grid.findIndex((r) => r.some((c) => /^(tracking number|tracking|código|codigo|br|awb)$/i.test(String(c ?? "").trim())));
+  const headerIdx = grid.findIndex((r) => r.some(isCodeHeader));
   const headerCells = grid[headerIdx];
   if (!headerCells) return { lines: [], error: 'Não achei a coluna "Tracking Number" ou "Código"' };
   const header = headerCells.map((c) => String(c ?? "").trim());
-  const codeCol = header.findIndex((h) => /^(tracking number|tracking|código|codigo|br|awb)$/i.test(h));
+  const codeCol = header.findIndex(isCodeHeader);
   const jCol = header.findIndex((h) => /journey/i.test(h));
   const carrierCol = header.findIndex((h) => /^(carrier|transportadora)$/i.test(h));
   if (kind === "soc" && jCol < 0) return { lines: [], error: 'A folha SOC precisa da coluna "Journey Type"' };
@@ -186,12 +189,20 @@ export type Checked = SheetLine & { result: CheckResult; detail: string; pkg: Pa
 
 /** Preview only. The database revalidates every line at confirmation time. */
 export function checkSheet(lines: SheetLine[], pkgs: PackageRow[], carrier: Carrier | null): Checked[] {
+  const occurrences = new Map<string, number>();
+  const byCode = new Map<string, PackageRow[]>();
+  for (const line of lines) occurrences.set(line.code, (occurrences.get(line.code) ?? 0) + 1);
+  for (const p of pkgs) {
+    const group = byCode.get(p.code);
+    if (group) group.push(p);
+    else byCode.set(p.code, [p]);
+  }
   return lines.map((l) => {
     const fail = (result: CheckResult, detail: string, pkg: PackageRow | null = null): Checked => ({ ...l, result, detail, pkg });
     if (!l.code) return fail("divergencia", "Linha sem código");
-    if (lines.filter((other) => other.code === l.code).length > 1) return fail("divergencia", "Código repetido; nenhuma ocorrência será baixada");
+    if ((occurrences.get(l.code) ?? 0) > 1) return fail("divergencia", "Código repetido; nenhuma ocorrência será baixada");
     if (!carrier || (l.carrier && l.carrier !== carrier)) return fail("divergencia", "Transportadora não corresponde à folha");
-    const all = pkgs.filter((p) => p.code === l.code);
+    const all = byCode.get(l.code) ?? [];
     if (!all.length) return fail("nao_encontrado", "Código não foi bipado");
     const same = all.filter((p) => p.carrier === carrier);
     if (!same.length) return fail("divergencia", "Bipado em outra transportadora");

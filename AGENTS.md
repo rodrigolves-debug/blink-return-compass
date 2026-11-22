@@ -40,3 +40,4 @@ use the editor.
 - SOC correction is guarded by the database predicate tested against a minted team session: only unproven sent-to-base transitions with cleared shipping metadata and unchanged identity are allowed; imported proof is immutable.
 - Keep query data fresh for 30 seconds and coalesce row-change bursts before invalidation to avoid duplicate reads; mutations and confirmed-import broadcasts still invalidate immediately.
 - Use the same tracking-header matcher for header discovery and column selection, including SPX Tracking Number, so browser previews and authenticated reparsing agree.
+- Keep grouped global navigation in Shell, shared by the collapsible desktop sidebar and Radix mobile Sheet, so all modules retain identical navigation and accessible mobile focus handling.

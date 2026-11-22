@@ -1,23 +1,55 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { LayoutDashboard, PackageOpen, MapPin, FileDown, FileUp, History, ClipboardList, Menu, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import blinkLogo from "@/assets/blink-logo.png.asset.json";
 
 const NAV = [
-  { to: "/painel", label: "Visão geral", push: false },
-  { to: "/devolucoes", label: "Devoluções", push: false },
-  { to: "/pudo", label: "PUDO", push: false },
-  { to: "/envio", label: "Gerar folha", push: false },
-  { to: "/conferencia", label: "Importar SOC", push: false },
-  { to: "/historico", label: "Histórico", push: false },
-  { to: "/pnr", label: "PNR", push: true },
+  { group: "Operação", items: [
+    { to: "/painel", label: "Visão geral", icon: LayoutDashboard },
+    { to: "/devolucoes", label: "Devoluções", icon: PackageOpen },
+    { to: "/pudo", label: "PUDO", icon: MapPin },
+  ] },
+  { group: "Movimentação", items: [
+    { to: "/envio", label: "Gerar folha", icon: FileDown },
+    { to: "/conferencia", label: "Importar SOC", icon: FileUp },
+    { to: "/historico", label: "Histórico", icon: History },
+  ] },
+  { group: "PNR", items: [{ to: "/pnr", label: "PNR", icon: ClipboardList }] },
 ] as const;
+
+function Brand({ collapsed = false }: { collapsed?: boolean }) {
+  return <div className={`flex items-center gap-3 ${collapsed ? "justify-center" : ""}`}>
+    <img src={blinkLogo.url} alt="Blink Logística Inteligente" className={`${collapsed ? "h-10 w-10" : "h-12 w-20"} shrink-0 object-contain`} />
+    {!collapsed && <span className="text-sm font-semibold text-sidebar-foreground">Blink<br /><span className="font-normal text-muted-foreground">Retornos</span></span>}
+  </div>;
+}
+
+function Navigation({ collapsed = false, onChoose }: { collapsed?: boolean; onChoose?: () => void }) {
+  return <nav aria-label="Navegação principal" className="flex-1 space-y-7 overflow-y-auto px-3 py-5">
+    {NAV.map((group) => <section key={group.group} aria-label={group.group} className={group.group === "PNR" ? "border-t border-sidebar-border pt-5" : ""}>
+      <h2 className={collapsed ? "sr-only" : "mb-2 px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground"}>{group.group}</h2>
+      <div className="space-y-1">
+        {group.items.map((item) => <Button asChild variant="ghost" key={item.to} className={`h-11 w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${collapsed ? "justify-center px-0" : "justify-start gap-3 px-3"}`}>
+          <Link to={item.to} onClick={onChoose} title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined}
+            activeOptions={{ exact: true }} activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-semibold", "aria-current": "page" }}>
+            <item.icon aria-hidden="true" className="size-4 shrink-0" />
+            {!collapsed && <span>{item.label}</span>}
+          </Link>
+        </Button>)}
+      </div>
+    </section>)}
+  </nav>;
+}
 
 export function Shell({ email, title, subtitle, children }: { email: string; title: string; subtitle?: string; children: ReactNode }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     let refresh: ReturnType<typeof setTimeout> | undefined;
@@ -53,40 +85,45 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
 
   return (
     <div className="min-h-screen">
-      <header className="bg-primary text-primary-foreground">
-        <div className="stripe-tape h-1.5" />
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-sm bg-card p-0.5">
-              <img src={blinkLogo.url} alt="Blink Logística Inteligente" className="h-full w-full object-contain" />
-            </span>
-            <div className="leading-tight">
-              <div className="font-semibold">Blink Retornos</div>
-              <div className="font-mono text-[11px] uppercase tracking-widest text-primary-foreground/60">Base → Simões Filho (SOC)</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden font-mono text-primary-foreground/70 sm:inline">{email}</span>
-            <Button size="sm" variant="secondary" onClick={signOut}>Sair</Button>
-          </div>
+      <aside aria-label="Menu lateral" className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-sidebar-border bg-sidebar md:flex ${collapsed ? "w-20" : "w-60"}`}>
+        <div className="flex h-24 shrink-0 items-center border-b border-sidebar-border px-4"><Brand collapsed={collapsed} /></div>
+        <Navigation collapsed={collapsed} />
+        <div className="shrink-0 border-t border-sidebar-border p-3">
+          {!collapsed && <p className="truncate px-3 pb-2 text-xs text-muted-foreground" title={email}>{email}</p>}
+          <Button variant="ghost" onClick={signOut} aria-label="Sair da conta" title="Sair da conta" className={`h-11 w-full text-sidebar-foreground ${collapsed ? "px-0" : "justify-start gap-3 px-3"}`}><LogOut aria-hidden="true" />{!collapsed && "Sair"}</Button>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to}
-              className={`whitespace-nowrap rounded-t-md px-4 py-2.5 text-sm font-semibold text-primary-foreground/70 hover:text-primary-foreground ${n.push ? "ml-auto border-l border-primary-foreground/20" : ""}`}
-              activeProps={{ className: "!bg-background !text-foreground" }}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-        </div>
-        {children}
-      </main>
+      </aside>
+      <div className={collapsed ? "md:pl-20" : "md:pl-60"}>
+        <header className="border-b bg-background">
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <Button variant="ghost" size="icon" className="hidden min-h-11 min-w-11 md:inline-flex" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}>
+              {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+            </Button>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger asChild><Button variant="outline" className="min-h-11 md:hidden"><Menu aria-hidden="true" />Menu</Button></SheetTrigger>
+              <SheetContent side="left" className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0 bg-sidebar p-0 motion-reduce:animate-none motion-reduce:transition-none">
+                <SheetTitle className="sr-only">Menu Blink Retornos</SheetTitle>
+                <SheetDescription className="sr-only">Navegação entre as áreas do Blink Retornos</SheetDescription>
+                <div className="flex h-24 shrink-0 items-center border-b border-sidebar-border px-5"><Brand /></div>
+                <Navigation onChoose={() => setMenuOpen(false)} />
+                <div className="shrink-0 border-t border-sidebar-border p-4">
+                  <p className="truncate pb-2 text-xs text-muted-foreground">{email}</p>
+                  <Button variant="ghost" onClick={signOut} className="min-h-11 w-full justify-start"><LogOut aria-hidden="true" />Sair</Button>
+                </div>
+              </SheetContent>
+            </Sheet>
+            <span className="text-xs text-muted-foreground">Base <span aria-hidden="true">→</span> Simões Filho (SOC)</span>
+            <img src={blinkLogo.url} alt="Blink" className="ml-auto h-9 w-16 object-contain md:hidden" />
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div>
+            <h1 className="text-2xl font-bold">{title}</h1>
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          </div>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

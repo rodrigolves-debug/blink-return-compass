@@ -48,6 +48,7 @@ export type Database = {
           carrier: Database["public"]["Enums"]["carrier"]
           category: Database["public"]["Enums"]["pkg_category"]
           code: string
+          confirmed_import_id: string | null
           created_at: string
           created_by: string
           created_by_email: string | null
@@ -72,6 +73,7 @@ export type Database = {
           carrier: Database["public"]["Enums"]["carrier"]
           category: Database["public"]["Enums"]["pkg_category"]
           code: string
+          confirmed_import_id?: string | null
           created_at?: string
           created_by?: string
           created_by_email?: string | null
@@ -96,6 +98,7 @@ export type Database = {
           carrier?: Database["public"]["Enums"]["carrier"]
           category?: Database["public"]["Enums"]["pkg_category"]
           code?: string
+          confirmed_import_id?: string | null
           created_at?: string
           created_by?: string
           created_by_email?: string | null
@@ -120,6 +123,13 @@ export type Database = {
             columns: ["batch_id"]
             isOneToOne: false
             referencedRelation: "return_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "packages_confirmed_import_id_fkey"
+            columns: ["confirmed_import_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_imports"
             referencedColumns: ["id"]
           },
           {
@@ -168,6 +178,8 @@ export type Database = {
           created_by_email: string | null
           id: string
           notes: string | null
+          source_import_id: string | null
+          source_row: number | null
           updated_at: string
         }
         Insert: {
@@ -179,6 +191,8 @@ export type Database = {
           created_by_email?: string | null
           id?: string
           notes?: string | null
+          source_import_id?: string | null
+          source_row?: number | null
           updated_at?: string
         }
         Update: {
@@ -190,9 +204,19 @@ export type Database = {
           created_by_email?: string | null
           id?: string
           notes?: string | null
+          source_import_id?: string | null
+          source_row?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pnr_items_source_import_id_fkey"
+            columns: ["source_import_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_imports"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       return_batches: {
         Row: {
@@ -229,6 +253,7 @@ export type Database = {
       }
       sheet_import_rows: {
         Row: {
+          carrier: string | null
           code: string | null
           detail: string | null
           id: number
@@ -240,6 +265,7 @@ export type Database = {
           row_number: number
         }
         Insert: {
+          carrier?: string | null
           code?: string | null
           detail?: string | null
           id?: number
@@ -251,6 +277,7 @@ export type Database = {
           row_number: number
         }
         Update: {
+          carrier?: string | null
           code?: string | null
           detail?: string | null
           id?: number
@@ -274,31 +301,43 @@ export type Database = {
       sheet_imports: {
         Row: {
           carrier: Database["public"]["Enums"]["carrier"] | null
+          confirmed_at: string | null
           created_at: string
           created_by: string
           created_by_email: string | null
+          file_hash: string | null
           file_name: string
           id: string
+          kind: string
+          original_base64: string | null
           summary: Json
           total_rows: number
         }
         Insert: {
           carrier?: Database["public"]["Enums"]["carrier"] | null
+          confirmed_at?: string | null
           created_at?: string
           created_by?: string
           created_by_email?: string | null
+          file_hash?: string | null
           file_name: string
           id?: string
+          kind?: string
+          original_base64?: string | null
           summary?: Json
           total_rows?: number
         }
         Update: {
           carrier?: Database["public"]["Enums"]["carrier"] | null
+          confirmed_at?: string | null
           created_at?: string
           created_by?: string
           created_by_email?: string | null
+          file_hash?: string | null
           file_name?: string
           id?: string
+          kind?: string
+          original_base64?: string | null
           summary?: Json
           total_rows?: number
         }
@@ -324,6 +363,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_sheet_import: {
+        Args: {
+          p_carrier: Database["public"]["Enums"]["carrier"]
+          p_file: string
+          p_id: string
+          p_kind: string
+          p_lines: Json
+          p_name: string
+        }
+        Returns: Json
+      }
       is_team_member: { Args: { _uid: string }; Returns: boolean }
     }
     Enums: {

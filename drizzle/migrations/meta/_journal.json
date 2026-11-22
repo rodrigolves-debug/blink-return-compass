@@ -29,6 +29,20 @@
       "when": 1795362716581,
       "tag": "0003_team_membership_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795366080747,
+      "tag": "0004_confirmed_soc_import_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795366387377,
+      "tag": "0005_import_realtime_and_immutable_identity",
+      "breakpoints": true
     }
   ]
 }

@@ -9,8 +9,8 @@ const NAV = [
   { to: "/painel", label: "Visão geral", push: false },
   { to: "/devolucoes", label: "Devoluções", push: false },
   { to: "/pudo", label: "PUDO", push: false },
-  { to: "/envio", label: "Envio ao SOC", push: false },
-  { to: "/conferencia", label: "Conferência", push: false },
+  { to: "/envio", label: "Gerar folha", push: false },
+  { to: "/conferencia", label: "Importar SOC", push: false },
   { to: "/historico", label: "Histórico", push: false },
   { to: "/pnr", label: "PNR", push: true },
 ] as const;
@@ -26,6 +26,18 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
     }
     ch.subscribe();
     return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (cancelled || !data.user) return;
+      channel = supabase.channel(`imports:${data.user.id}`, { config: { private: true } })
+        .on("broadcast", { event: "imports_changed" }, () => { void qc.invalidateQueries(); })
+        .subscribe();
+    });
+    return () => { cancelled = true; if (channel) void supabase.removeChannel(channel); };
   }, [qc]);
 
   async function signOut() {

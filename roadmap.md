@@ -1,0 +1,4 @@
+- [x] Separar geração da confirmação e remover baixas manuais.
+- [x] Importar SOC com prévia, confirmação transacional, prova e idempotência.
+- [x] Importar PNR e conciliar com confirmações comprovadas.
+- [x] Histórico de arquivos/linhas, testes e verificação com sessão, sem publicar.

@@ -33,4 +33,7 @@ use the editor.
 - Return-sheet business rules live in src/lib/returns.ts with tests in src/lib/returns.test.ts.
 - Package lifecycle lives in packages.stage (na_base / enviado_soc / conferencia_legado); legacy status/returned_at/batch_id columns are kept read-only for history — never infer SOC shipment from them.
 - Each module (Devoluções, PUDO, Envio, Conferência, Histórico, PNR) is its own route under src/routes/_authenticated sharing src/components/app/Shell.tsx; PNR uses its own pnr_items table so it never mixes with package counters.
-- Sheet import never changes stages automatically; every imported line is stored in sheet_import_rows.
+- Sheet generation is a pure download; SOC confirmation uses an authenticated server reparse and an atomic database RPC with immutable import/row evidence, because preview IDs and partial browser writes are not trustworthy.
+- Store original sheet bytes with protected import records and fingerprint per kind/carrier; repeat confirmation returns the existing import to prevent duplicate history and stage changes.
+- PNR outcomes are derived from stage plus confirmed import evidence, including archived packages; no reconciliation physically removes PNR source rows.
+- Import history invalidation uses data-free private per-user broadcasts after the import transaction; original file bytes must never enter realtime payloads.

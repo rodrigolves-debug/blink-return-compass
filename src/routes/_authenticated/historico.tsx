@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { IMPORT_LABELS } from "@/components/app/SheetImport";
 import { Shell, headMeta } from "@/components/app/Shell";
 import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
 
@@ -20,7 +21,7 @@ function Page() {
     if (error) throw error; return data;
   } });
   const imports = useQuery({ queryKey: ["imports"], queryFn: async () => {
-    const { data, error } = await supabase.from("sheet_imports").select("*").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("sheet_imports").select("id,file_name,carrier,total_rows,summary,created_at,created_by_email,kind,confirmed_at").order("created_at", { ascending: false }).limit(200);
     if (error) throw error; return data;
   } });
 
@@ -30,9 +31,23 @@ function Page() {
     exportXlsx(`folha-${kind}-${date.slice(0, 10)}.xlsx`, [{ name: "Folha", rows: sheetRows(data as PackageRow[]) }]);
   }
   async function downloadImport(id: string, name: string) {
-    const { data, error } = await supabase.from("sheet_import_rows").select("*").eq("import_id", id).order("row_number");
-    if (error) { toast.error("Não foi possível baixar"); return; }
-    exportXlsx(`conferencia-${name}.xlsx`, [{ name: "Conferência", rows: data.map((r) => ({ Linha: r.row_number, Código: r.code ?? "", "Journey Type": r.journey_type ?? "", Resultado: RESULT_LABEL[r.result as CheckResult] ?? r.result, Detalhe: r.detail ?? "" })) }]);
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("sheet_import_rows").select("*").eq("import_id", id).order("row_number").range(from, from + 999);
+      if (error) { toast.error("Não foi possível baixar"); return; }
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    exportXlsx(`conferencia-${name}.xlsx`, [{ name: "Conferência", rows: all.map((r) => ({ Linha: r.row_number, Código: r.code ?? "", "Journey Type": r.journey_type ?? "", Resultado: IMPORT_LABELS[r.result] ?? r.result, Detalhe: r.detail ?? "", "Linha original": JSON.stringify(r.raw) })) }]);
+  }
+  async function downloadOriginal(id: string, name: string) {
+    const { data, error } = await supabase.from("sheet_imports").select("original_base64").eq("id", id).single();
+    if (error || !data.original_base64) { toast.error("Arquivo original indisponível para esta importação antiga"); return; }
+    const binary = atob(data.original_base64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes]));
+    const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -45,7 +60,7 @@ function Page() {
           {batches.data?.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t p-4 first:border-t-0">
               <div>
-                <div className="font-semibold">{b.label} {b.kind === "legado" && <span className="ml-2 rounded-sm bg-accent px-1.5 py-0.5 text-xs text-accent-foreground">Folha antiga (antes da reestruturação)</span>}</div>
+                <div className="font-semibold">{b.label} {b.kind === "envio_soc" && <span className="text-xs text-muted-foreground">· Registro anterior sem comprovação por importação</span>} {b.kind === "legado" && <span className="ml-2 rounded-sm bg-accent px-1.5 py-0.5 text-xs text-accent-foreground">Folha antiga (antes da reestruturação)</span>}</div>
                 <div className="font-mono text-xs text-muted-foreground">{CARRIERS.find((c) => c.id === b.carrier)?.name} · {b.package_count} pacotes · {b.created_by_email}</div>
               </div>
               <Button size="sm" variant="outline" onClick={() => downloadBatch(b.id, b.kind, b.created_at)}>Baixar</Button>
@@ -54,7 +69,7 @@ function Page() {
         </ul>
       </section>
       <section className="rounded-md border bg-card">
-        <h2 className="border-b p-4 font-bold">Conferências importadas</h2>
+        <h2 className="border-b p-4 font-bold">Folhas importadas · SOC e PNR</h2>
         <ul>
           {imports.data?.length === 0 && <li className="p-6 text-sm text-muted-foreground">Nenhuma conferência ainda.</li>}
           {imports.data?.map((i) => {
@@ -62,10 +77,10 @@ function Page() {
             return (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-t p-4 first:border-t-0">
                 <div>
-                  <div className="font-semibold">{i.file_name}</div>
-                  <div className="font-mono text-xs text-muted-foreground">{fmtDate(i.created_at)} · {i.total_rows} linhas · {(Object.keys(RESULT_LABEL) as CheckResult[]).map((k) => `${RESULT_LABEL[k]}: ${s[k] ?? 0}`).join(" · ")}</div>
+                  <div className="font-semibold">{i.file_name} · {i.kind === "soc" ? "SOC confirmado" : i.kind === "pnr" ? "PNR conciliado" : "Conferência antiga (sem confirmação)"}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{fmtDate(i.created_at)} · {i.total_rows} linhas · {Object.entries(s).map(([k, n]) => `${IMPORT_LABELS[k] ?? k}: ${n}`).join(" · ")}</div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => downloadImport(i.id, i.created_at.slice(0, 10))}>Baixar relatório</Button>
+                <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => downloadOriginal(i.id, i.file_name)}>Arquivo original</Button><Button size="sm" variant="outline" onClick={() => downloadImport(i.id, i.created_at.slice(0, 10))}>Baixar relatório</Button></div>
               </li>
             );
           })}

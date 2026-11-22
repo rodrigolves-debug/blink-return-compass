@@ -42,8 +42,8 @@ export function ModulePage({ module, categories, email }: { module: string; cate
 
 function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: Category[]; email: string; existing: PackageRow[] }) {
   const qc = useQueryClient();
-  const meta = CARRIERS.find((c) => c.id === carrier)!;
-  const [category, setCategory] = useState<Category>(cats[0]!);
+  const meta = CARRIERS.find((c) => c.id === carrier) ?? CARRIERS[0] ?? { name: carrier, codeLabel: "Código", hint: "Código" };
+  const [category, setCategory] = useState<Category>(cats[0] ?? "devolucao");
   const [code, setCode] = useState("");
   const [district, setDistrict] = useState("");
   const [weight, setWeight] = useState("");
@@ -79,7 +79,7 @@ function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: C
     const err = validateCode(carrier, c);
     if (err) { toast.error(err); return; }
     const other = existing.find((p) => p.code === c && p.category !== category);
-    if (other) toast.warning(`Atenção: ${c} já está em ${CATEGORIES.find((x) => x.id === other.category)!.name}`);
+    if (other) toast.warning(`Atenção: ${c} já está em ${CATEGORIES.find((x) => x.id === other.category)?.name ?? other.category}`);
     add.mutate(c);
   }
 
@@ -141,12 +141,7 @@ function Lists({ rows, loading, email, file }: { rows: PackageRow[]; loading: bo
   }, [rows, tab, q]);
 
   const act = useMutation({
-    mutationFn: async ({ id, kind }: { id: string; kind: "base" | "soc" | "arquivar" }) => {
-      const r = rows.find((x) => x.id === id)!;
-      if (kind === "arquivar") return updateIds([id], { archived_at: new Date().toISOString() });
-      if (kind === "base") return updateIds([id], { stage: "na_base", received_at: r.received_at ?? r.created_at, received_by_email: r.created_by_email });
-      return updateIds([id], { stage: "enviado_soc", sent_by_email: email });
-    },
+    mutationFn: async ({ id }: { id: string; kind: "arquivar" }) => updateIds([id], { archived_at: new Date().toISOString() }),
     onSuccess: () => { toast.success("Registrado (fica no histórico)"); qc.invalidateQueries(); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -156,7 +151,7 @@ function Lists({ rows, loading, email, file }: { rows: PackageRow[]; loading: bo
     <section className="space-y-3">
       {legacy.length > 0 && (
         <div className="rounded-md border-2 border-accent bg-accent/10 p-4 text-sm">
-          <b>{legacy.length} registros antigos aguardam conferência.</b> Eles foram gerados antes da separação das etapas. Confira cada um e informe se está na base ou se já foi enviado ao SOC.
+          <b>{legacy.length} registros antigos aguardam conferência.</b> Eles foram gerados antes da separação das etapas. Permanecem em conferência; não são baixados como envio ao SOC.
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -186,14 +181,10 @@ function Lists({ rows, loading, email, file }: { rows: PackageRow[]; loading: bo
             {shown.slice(0, 500).map((r) => (
               <tr key={r.id} className="border-t">
                 <td className="p-3 font-mono font-medium">{r.code}{r.notes && <div className="font-sans text-xs text-muted-foreground">{r.notes}</div>}</td>
-                <td className="p-3"><span className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${CAT_DOT[r.category]}`} />{CATEGORIES.find((c) => c.id === r.category)!.name}</span></td>
+                <td className="p-3"><span className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${CAT_DOT[r.category]}`} />{CATEGORIES.find((c) => c.id === r.category)?.name ?? r.category}</span></td>
                 <td className="p-3 font-mono text-xs text-muted-foreground">{r.received_at ? fmtDate(r.received_at) : `bipado ${fmtDate(r.created_at)}`}<div>{r.created_by_email}</div></td>
                 <td className="p-3 font-mono text-xs text-muted-foreground">{r.stage === "enviado_soc" ? <>{r.sent_at ? fmtDate(r.sent_at) : "data não registrada"}<div>{r.sent_by_email}</div></> : "—"}</td>
                 <td className="space-x-1 whitespace-nowrap p-3 text-right">
-                  {r.stage === "conferencia_legado" && <>
-                    <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, kind: "base" })}>Está na base</Button>
-                    <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, kind: "soc" })}>Já foi ao SOC</Button>
-                  </>}
                   <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => act.mutate({ id: r.id, kind: "arquivar" })}>Arquivar</Button>
                 </td>
               </tr>

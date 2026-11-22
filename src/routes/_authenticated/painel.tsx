@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell, Stat, headMeta } from "@/components/app/Shell";
-import { PUDO_CATS, RETURN_CATS, type Category, type Stage } from "@/lib/returns";
+import { PUDO_CATS, RETURN_CATS, pnrConfirmed, type Category, type Stage } from "@/lib/returns";
+import { fetchByCodes, fetchPnrItems } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => headMeta("Visão geral — Blink Retornos", "Resumo da base: devoluções, PUDO, envios ao SOC e PNR."),
@@ -25,8 +26,10 @@ function Page() {
         count(RETURN_CATS, "na_base"), count(RETURN_CATS, "enviado_soc", true), count(RETURN_CATS, "conferencia_legado"),
         count(PUDO_CATS, "na_base"), count(PUDO_CATS, "enviado_soc", true), count(PUDO_CATS, "conferencia_legado"),
       ]);
-      const { count: pnr } = await supabase.from("pnr_items").select("id", { count: "exact", head: true }).is("archived_at", null);
-      return { rb, rs, rl, pb, ps, pl, pnr: pnr ?? 0 };
+      const pnrItems = await fetchPnrItems();
+      const confirmations = await fetchByCodes(pnrItems.map((r) => r.code), true);
+      const pnrSent = pnrItems.filter((r) => pnrConfirmed(r.code, r.carrier, confirmations)).length;
+      return { rb, rs, rl, pb, ps, pl, pnr: pnrItems.length - pnrSent, pnrSent };
     },
   });
   const d = c.data;
@@ -34,7 +37,7 @@ function Page() {
     <Shell email={user.email ?? ""} title="Visão geral" subtitle="Cada módulo tem seus próprios números. Nada é somado entre eles.">
       <Module title="Devoluções" to="/devolucoes" stats={[["Na base", d?.rb], ["Enviados hoje", d?.rs], ["Em conferência", d?.rl]]} />
       <Module title="PUDO" to="/pudo" stats={[["Na base", d?.pb], ["Enviados hoje", d?.ps], ["Em conferência", d?.pl]]} />
-      <Module title="PNR · Pago e não recebido" to="/pnr" stats={[["Registros abertos", d?.pnr]]} />
+      <Module title="PNR · Pago e não recebido" to="/pnr" stats={[["Ainda pendente", d?.pnr], ["Já enviado ao SOC", d?.pnrSent]]} />
     </Shell>
   );
 }

@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import Papa from "papaparse";
 
 export type Carrier = "shopee" | "imile" | "total_express";
 export type Category = "avaria" | "duplicado" | "pudo" | "devolucao";
@@ -40,8 +41,8 @@ export function normalizeJourney(j: string | null | undefined): string | null {
   if (!s) return null;
   if (s === "RETURN") return "Return";
   if (s === "FORWARD") return "Forward";
-  if (s.startsWith("DUPLICAD")) return "DUPLICADA";
-  if (s.startsWith("AVARIA")) return "AVARIAS";
+  if (s === "DUPLICADA") return "DUPLICADA";
+  if (s === "AVARIAS") return "AVARIAS";
   return s;
 }
 
@@ -73,10 +74,11 @@ export type PackageRow = {
   sent_by_email: string | null;
   shipment_id: string | null;
   batch_id: string | null;
+  confirmed_import_id?: string | null;
 };
 
 export const PKG_COLS =
-  "id,code,carrier,category,stage,district,weight_kg,notes,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id";
+  "id,code,carrier,category,stage,district,weight_kg,notes,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id,confirmed_import_id";
 
 const ORDER: Category[] = ["pudo", "devolucao", "duplicado", "avaria"];
 
@@ -114,8 +116,8 @@ export function exportXlsx(filename: string, sheets: { name: string; rows: Recor
 export function fullRows(pkgs: PackageRow[]) {
   return pkgs.map((p) => ({
     Código: p.code,
-    Transportadora: CARRIERS.find((c) => c.id === p.carrier)!.name,
-    Categoria: CATEGORIES.find((c) => c.id === p.category)!.name,
+    Transportadora: CARRIERS.find((c) => c.id === p.carrier)?.name ?? p.carrier,
+    Categoria: CATEGORIES.find((c) => c.id === p.category)?.name ?? p.category,
     Etapa: STAGES[p.stage],
     Cidade: p.district ?? "",
     "Peso (kg)": p.weight_kg ?? "",
@@ -129,67 +131,87 @@ export function fullRows(pkgs: PackageRow[]) {
 
 /* ---------- Importação e conferência da folha ---------- */
 
-export type SheetLine = { row: number; code: string; journey: string | null; raw: Record<string, unknown> };
+export type SheetLine = { row: number; code: string; journey: string | null; carrier?: string | null; raw: Record<string, unknown> };
 
-/** Reads a grid (header row anywhere at the top). Keeps every non-empty line; none are dropped. */
-export function linesFromGrid(grid: unknown[][]): { lines: SheetLine[]; error: string | null } {
-  const headerIdx = grid.findIndex((r) => r.some((c) => /tracking/i.test(String(c ?? ""))));
-  if (headerIdx < 0) return { lines: [], error: "Não achei a coluna \"Tracking Number\" na planilha" };
-  const header = grid[headerIdx]!.map((c) => String(c ?? "").trim());
-  const codeCol = header.findIndex((h) => /tracking/i.test(h));
+/** Keeps every non-empty row and positional raw headings, including repeated headings. */
+export function linesFromGrid(grid: unknown[][], kind: "soc" | "pnr" = "soc"): { lines: SheetLine[]; error: string | null } {
+  const headerIdx = grid.findIndex((r) => r.some((c) => /^(tracking number|tracking|código|codigo|br|awb)$/i.test(String(c ?? "").trim())));
+  const headerCells = grid[headerIdx];
+  if (!headerCells) return { lines: [], error: 'Não achei a coluna "Tracking Number" ou "Código"' };
+  const header = headerCells.map((c) => String(c ?? "").trim());
+  const codeCol = header.findIndex((h) => /^(tracking number|tracking|código|codigo|br|awb)$/i.test(h));
   const jCol = header.findIndex((h) => /journey/i.test(h));
+  const carrierCol = header.findIndex((h) => /^(carrier|transportadora)$/i.test(h));
+  if (kind === "soc" && jCol < 0) return { lines: [], error: 'A folha SOC precisa da coluna "Journey Type"' };
   const lines: SheetLine[] = [];
   for (let i = headerIdx + 1; i < grid.length; i++) {
     const r = grid[i] ?? [];
     if (r.every((c) => String(c ?? "").trim() === "")) continue;
     const raw: Record<string, unknown> = {};
-    header.forEach((h, k) => { raw[h || `Coluna ${k + 1}`] = r[k] ?? ""; });
-    lines.push({ row: i + 1, code: normalizeCode(String(r[codeCol] ?? "")), journey: jCol >= 0 ? normalizeJourney(String(r[jCol] ?? "")) : null, raw });
+    header.forEach((h, k) => { raw[`${k + 1}: ${h || "Coluna"}`] = r[k] ?? ""; });
+    const carrierText = carrierCol < 0 ? "" : String(r[carrierCol] ?? "").trim();
+    const carrier = carrierText ? CARRIERS.find((c) => c.id === carrierText.toLowerCase() || c.name.toLowerCase() === carrierText.toLowerCase())?.id ?? carrierText : null;
+    lines.push({ row: i + 1, code: normalizeCode(String(r[codeCol] ?? "")), journey: jCol >= 0 ? normalizeJourney(String(r[jCol] ?? "")) : null, carrier, raw });
   }
-  return { lines, error: null };
+  if (lines.length > 5000) return { lines: [], error: "Limite de 5.000 linhas por arquivo" };
+  return { lines, error: lines.length ? null : "Planilha sem linhas de dados" };
 }
 
-export async function readSheetFile(file: File) {
-  const wb = XLSX.read(await file.arrayBuffer(), { type: "array", raw: false });
-  const ws = wb.Sheets[wb.SheetNames[0]!];
+export function readSheetBytes(bytes: Uint8Array, filename: string, kind: "soc" | "pnr" = "soc") {
+  if (bytes.byteLength > 10_000_000) throw new Error("Arquivo maior que 10 MB");
+  if (/\.(csv|tsv)$/i.test(filename)) {
+    const parsed = Papa.parse<string[]>(new TextDecoder().decode(bytes), { dynamicTyping: false });
+    const issue = parsed.errors.find((e) => e.code !== "UndetectableDelimiter");
+    if (issue) throw new Error(`CSV inválido: ${issue.message}`);
+    return linesFromGrid(parsed.data, kind);
+  }
+  const wb = XLSX.read(bytes, { type: "array", raw: false });
+  const name = wb.SheetNames[0];
+  const ws = name ? wb.Sheets[name] : undefined;
   if (!ws) return { lines: [], error: "Planilha vazia" };
   const grid = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "", raw: false });
-  return linesFromGrid(grid);
+  return linesFromGrid(grid, kind);
 }
 
-export type CheckResult = "enviado" | "na_base" | "nao_encontrado" | "divergencia";
-export const RESULT_LABEL: Record<CheckResult, string> = {
-  enviado: "Já enviado ao SOC",
-  na_base: "Ainda na base",
-  nao_encontrado: "Não encontrado / não bipado",
-  divergencia: "Divergências",
-};
+export async function readSheetFile(file: File, kind: "soc" | "pnr" = "soc") {
+  return readSheetBytes(new Uint8Array(await file.arrayBuffer()), file.name, kind);
+}
 
+export type CheckResult = "enviado" | "na_base" | "nao_encontrado" | "divergencia" | "legado" | "sem_comprovante";
+export const RESULT_LABEL: Record<CheckResult, string> = {
+  enviado: "Já enviado ao SOC", na_base: "Na base", nao_encontrado: "Não encontrado / não bipado",
+  divergencia: "Divergência", legado: "Legado", sem_comprovante: "Envio sem comprovante",
+};
 export type Checked = SheetLine & { result: CheckResult; detail: string; pkg: PackageRow | null };
 
-/** Classifies every sheet line against scanned packages. Never changes any stage. */
+/** Preview only. The database revalidates every line at confirmation time. */
 export function checkSheet(lines: SheetLine[], pkgs: PackageRow[], carrier: Carrier | null): Checked[] {
-  const seen = new Map<string, number>();
   return lines.map((l) => {
-    if (!l.code) return { ...l, result: "divergencia", detail: "Linha sem código", pkg: null };
-    const prev = seen.get(l.code);
-    seen.set(l.code, l.row);
-    if (prev !== undefined) return { ...l, result: "divergencia", detail: `Código repetido (já na linha ${prev})`, pkg: null };
+    const fail = (result: CheckResult, detail: string, pkg: PackageRow | null = null): Checked => ({ ...l, result, detail, pkg });
+    if (!l.code) return fail("divergencia", "Linha sem código");
+    if (lines.filter((other) => other.code === l.code).length > 1) return fail("divergencia", "Código repetido; nenhuma ocorrência será baixada");
+    if (!carrier || (l.carrier && l.carrier !== carrier)) return fail("divergencia", "Transportadora não corresponde à folha");
     const all = pkgs.filter((p) => p.code === l.code);
-    if (!all.length) return { ...l, result: "nao_encontrado", detail: "Código não foi bipado", pkg: null };
-    const same = carrier ? all.filter((p) => p.carrier === carrier) : all;
-    if (!same.length) {
-      const other = CARRIERS.find((c) => c.id === all[0]!.carrier)!.name;
-      return { ...l, result: "divergencia", detail: `Bipado em outra transportadora (${other})`, pkg: all[0]! };
-    }
-    const byJourney = l.journey ? same.filter((p) => journeyType(p.category) === l.journey) : same;
-    if (!byJourney.length) {
-      const got = same.map((p) => journeyType(p.category)).join(", ");
-      return { ...l, result: "divergencia", detail: `Journey Type na folha: ${l.journey}; no sistema: ${got}`, pkg: same[0]! };
-    }
-    const p = byJourney[0]!;
-    if (p.stage === "conferencia_legado") return { ...l, result: "divergencia", detail: "Registro antigo aguardando conferência", pkg: p };
-    if (p.stage === "enviado_soc") return { ...l, result: "enviado", detail: p.sent_at ? `Enviado em ${fmtDate(p.sent_at)}` : "Enviado (data não registrada)", pkg: p };
-    return { ...l, result: "na_base", detail: "Bipado, mas ainda não enviado", pkg: p };
+    if (!all.length) return fail("nao_encontrado", "Código não foi bipado");
+    const same = all.filter((p) => p.carrier === carrier);
+    if (!same.length) return fail("divergencia", "Bipado em outra transportadora");
+    if (!l.journey) return fail("divergencia", "Journey Type ausente");
+    const matches = same.filter((p) => journeyType(p.category) === l.journey);
+    const p = matches[0];
+    if (matches.length !== 1 || !p) return fail("divergencia", "Journey Type divergente ou pacote ambíguo");
+    if (p.stage === "conferencia_legado") return fail("legado", "Registro antigo preservado, sem baixa", p);
+    if (p.stage === "enviado_soc") return fail(p.confirmed_import_id ? "enviado" : "sem_comprovante", p.confirmed_import_id ? "Já confirmado; não será alterado" : "Envio anterior sem prova; esta folha poderá comprová-lo", p);
+    return fail("na_base", "Será confirmado somente após confirmar a importação", p);
   });
+}
+
+export function pnrConfirmed(code: string, carrier: Carrier, pkgs: PackageRow[]) {
+  return pkgs.some((p) => p.code === code && p.carrier === carrier && p.stage === "enviado_soc" && Boolean(p.confirmed_import_id));
+}
+
+/** Generation has no database dependency and never mutates package objects. */
+export function generateSheet(pkgs: PackageRow[], download = exportXlsx, filename = "folha-soc.xlsx") {
+  const base = pkgs.filter((p) => p.stage === "na_base");
+  download(filename, [{ name: "Folha SOC", rows: sheetRows(base) }]);
+  return base.length;
 }

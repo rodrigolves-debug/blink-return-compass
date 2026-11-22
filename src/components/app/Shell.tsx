@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import blinkLogo from "@/assets/blink-logo.png.asset.json";
 
 const NAV = [
   { to: "/painel", label: "Visão geral", push: false },
@@ -40,7 +41,9 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
         <div className="stripe-tape h-1.5" />
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-sm bg-accent font-mono font-bold text-accent-foreground">B</span>
+            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-sm bg-card p-0.5">
+              <img src={blinkLogo.url} alt="Blink Logística Inteligente" className="h-full w-full object-contain" />
+            </span>
             <div className="leading-tight">
               <div className="font-semibold">Blink Retornos</div>
               <div className="font-mono text-[11px] uppercase tracking-widest text-primary-foreground/60">Base → Simões Filho (SOC)</div>

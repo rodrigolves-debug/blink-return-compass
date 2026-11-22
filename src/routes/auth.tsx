@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import blinkLogo from "@/assets/blink-logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -68,7 +69,9 @@ function AuthPage() {
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-primary-foreground lg:flex">
         <div className="stripe-tape absolute inset-x-0 top-0 h-3" />
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-sm bg-accent font-mono text-lg font-bold text-accent-foreground">B</span>
+          <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-sm bg-card p-1">
+            <img src={blinkLogo.url} alt="Blink Logística Inteligente" className="h-full w-full object-contain" />
+          </span>
           <span className="text-lg font-semibold">Blink Logística Inteligente</span>
         </div>
         <div>
@@ -81,7 +84,9 @@ function AuthPage() {
       <main className="grid-paper flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-3 lg:hidden">
-          <span className="grid h-10 w-10 place-items-center rounded-sm bg-accent font-mono text-lg font-bold text-accent-foreground">B</span>
+          <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-sm border bg-card p-1">
+            <img src={blinkLogo.url} alt="Blink Logística Inteligente" className="h-full w-full object-contain" />
+          </span>
           <span className="font-semibold">Blink Retornos</span>
         </div>
         <form onSubmit={onSubmit} className="w-full rounded-md border bg-card p-8 shadow-sm">

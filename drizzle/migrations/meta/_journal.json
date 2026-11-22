@@ -15,6 +15,13 @@
       "when": 1794989630197,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795361740727,
+      "tag": "0002_soc_stages_conferencia_pnr",
+      "breakpoints": true
     }
   ]
 }

@@ -54,8 +54,14 @@ export type Database = {
           district: string | null
           id: string
           notes: string | null
+          received_at: string | null
+          received_by_email: string | null
           returned_at: string | null
           returned_by_email: string | null
+          sent_at: string | null
+          sent_by_email: string | null
+          shipment_id: string | null
+          stage: Database["public"]["Enums"]["pkg_stage"]
           status: Database["public"]["Enums"]["pkg_status"]
           updated_at: string
           weight_kg: number | null
@@ -72,8 +78,14 @@ export type Database = {
           district?: string | null
           id?: string
           notes?: string | null
+          received_at?: string | null
+          received_by_email?: string | null
           returned_at?: string | null
           returned_by_email?: string | null
+          sent_at?: string | null
+          sent_by_email?: string | null
+          shipment_id?: string | null
+          stage?: Database["public"]["Enums"]["pkg_stage"]
           status?: Database["public"]["Enums"]["pkg_status"]
           updated_at?: string
           weight_kg?: number | null
@@ -90,8 +102,14 @@ export type Database = {
           district?: string | null
           id?: string
           notes?: string | null
+          received_at?: string | null
+          received_by_email?: string | null
           returned_at?: string | null
           returned_by_email?: string | null
+          sent_at?: string | null
+          sent_by_email?: string | null
+          shipment_id?: string | null
+          stage?: Database["public"]["Enums"]["pkg_stage"]
           status?: Database["public"]["Enums"]["pkg_status"]
           updated_at?: string
           weight_kg?: number | null
@@ -104,7 +122,77 @@ export type Database = {
             referencedRelation: "return_batches"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "packages_shipment_id_fkey"
+            columns: ["shipment_id"]
+            isOneToOne: false
+            referencedRelation: "return_batches"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      pnr_events: {
+        Row: {
+          action: string
+          actor: string | null
+          created_at: string
+          id: number
+          pnr_id: string
+          snapshot: Json
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          created_at?: string
+          id?: number
+          pnr_id: string
+          snapshot: Json
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          created_at?: string
+          id?: number
+          pnr_id?: string
+          snapshot?: Json
+        }
+        Relationships: []
+      }
+      pnr_items: {
+        Row: {
+          archived_at: string | null
+          carrier: Database["public"]["Enums"]["carrier"]
+          code: string
+          created_at: string
+          created_by: string
+          created_by_email: string | null
+          id: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          carrier: Database["public"]["Enums"]["carrier"]
+          code: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          carrier?: Database["public"]["Enums"]["carrier"]
+          code?: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       return_batches: {
         Row: {
@@ -113,6 +201,7 @@ export type Database = {
           created_by: string
           created_by_email: string | null
           id: string
+          kind: string
           label: string
           package_count: number
         }
@@ -122,6 +211,7 @@ export type Database = {
           created_by?: string
           created_by_email?: string | null
           id?: string
+          kind?: string
           label: string
           package_count?: number
         }
@@ -131,8 +221,86 @@ export type Database = {
           created_by?: string
           created_by_email?: string | null
           id?: string
+          kind?: string
           label?: string
           package_count?: number
+        }
+        Relationships: []
+      }
+      sheet_import_rows: {
+        Row: {
+          code: string | null
+          detail: string | null
+          id: number
+          import_id: string
+          journey_type: string | null
+          package_id: string | null
+          raw: Json
+          result: string
+          row_number: number
+        }
+        Insert: {
+          code?: string | null
+          detail?: string | null
+          id?: number
+          import_id: string
+          journey_type?: string | null
+          package_id?: string | null
+          raw?: Json
+          result: string
+          row_number: number
+        }
+        Update: {
+          code?: string | null
+          detail?: string | null
+          id?: number
+          import_id?: string
+          journey_type?: string | null
+          package_id?: string | null
+          raw?: Json
+          result?: string
+          row_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_import_rows_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sheet_imports: {
+        Row: {
+          carrier: Database["public"]["Enums"]["carrier"] | null
+          created_at: string
+          created_by: string
+          created_by_email: string | null
+          file_name: string
+          id: string
+          summary: Json
+          total_rows: number
+        }
+        Insert: {
+          carrier?: Database["public"]["Enums"]["carrier"] | null
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          file_name: string
+          id?: string
+          summary?: Json
+          total_rows?: number
+        }
+        Update: {
+          carrier?: Database["public"]["Enums"]["carrier"] | null
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          file_name?: string
+          id?: string
+          summary?: Json
+          total_rows?: number
         }
         Relationships: []
       }
@@ -146,6 +314,7 @@ export type Database = {
     Enums: {
       carrier: "shopee" | "imile" | "total_express"
       pkg_category: "avaria" | "duplicado" | "pudo" | "devolucao"
+      pkg_stage: "na_base" | "enviado_soc" | "conferencia_legado"
       pkg_status: "pendente" | "devolvido"
     }
     CompositeTypes: {
@@ -276,6 +445,7 @@ export const Constants = {
     Enums: {
       carrier: ["shopee", "imile", "total_express"],
       pkg_category: ["avaria", "duplicado", "pudo", "devolucao"],
+      pkg_stage: ["na_base", "enviado_soc", "conferencia_legado"],
       pkg_status: ["pendente", "devolvido"],
     },
   },

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   CARRIERS, CATEGORIES, exportXlsx, fmtDate, fullRows, journeyType, normalizeCode, sheetRows, validateCode,
-  type Carrier, type Category, type PackageRow,
+  PKG_COLS, type Carrier, type Category, type PackageRow,
 } from "@/lib/returns";
 
 export const Route = createFileRoute("/_authenticated/painel")({
@@ -41,7 +41,7 @@ async function fetchAll(carrier: Carrier): Promise<PackageRow[]> {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
       .from("packages")
-      .select("id,code,carrier,category,status,district,weight_kg,notes,created_at,created_by_email,returned_at,returned_by_email,batch_id")
+      .select(PKG_COLS)
       .eq("carrier", carrier)
       .is("archived_at", null)
       .order("created_at", { ascending: false })
@@ -253,10 +253,10 @@ function PackageList({ carrier, rows, loading, userEmail }: { carrier: Carrier; 
   const filtered = useMemo(() => {
     const s = normalizeCode(q);
     return rows.filter((r) =>
-      (status === "todos" || r.status === status) && (cat === "todas" || r.category === cat) && (!s || r.code.includes(s)));
+      (status === "todos" || (status === "pendente") === (r.stage === "na_base")) && (cat === "todas" || r.category === cat) && (!s || r.code.includes(s)));
   }, [rows, status, cat, q]);
 
-  const pending = rows.filter((r) => r.status === "pendente");
+  const pending = rows.filter((r) => r.stage === "na_base");
   const stats = CATEGORIES.map((c) => ({ ...c, n: pending.filter((r) => r.category === c.id).length }));
   const today = rows.filter((r) => new Date(r.created_at).toDateString() === new Date().toDateString()).length;
 
@@ -364,19 +364,19 @@ function PackageList({ carrier, rows, loading, userEmail }: { carrier: Carrier; 
             {!loading && filtered.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-muted-foreground">Nenhum pacote aqui.</td></tr>}
             {filtered.slice(0, 500).map((r) => (
               <tr key={r.id} className="border-t">
-                <td className="p-3">{r.status === "pendente" && r.category !== "avaria" && <Checkbox checked={sel.has(r.id)} onCheckedChange={() => toggle(r.id)} />}</td>
+                <td className="p-3">{r.stage === "na_base" && r.category !== "avaria" && <Checkbox checked={sel.has(r.id)} onCheckedChange={() => toggle(r.id)} />}</td>
                 <td className="p-3 font-mono font-medium">{r.code}{r.notes && <div className="font-sans text-xs text-muted-foreground">{r.notes}</div>}</td>
                 <td className="p-3"><span className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${CAT_STYLE[r.category]}`} />{CATEGORIES.find((c) => c.id === r.category)!.name}</span></td>
                 <td className="p-3 text-muted-foreground">{r.district ?? "—"}</td>
                 <td className="p-3 font-mono text-xs text-muted-foreground">{fmtDate(r.created_at)}<div>{r.created_by_email}</div></td>
                 <td className="p-3">
-                  {r.status === "devolvido"
+                  {r.stage !== "na_base"
                     ? <span className="rounded-sm bg-success px-2 py-0.5 text-xs font-semibold text-success-foreground">Devolvido</span>
                     : <span className="rounded-sm bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Pendente</span>}
                 </td>
                 <td className="space-x-1 p-3 text-right">
-                  {r.status === "pendente" && r.category === "avaria" && <Button size="sm" variant="outline" onClick={() => settle.mutate(r.id)}>Dar baixa</Button>}
-                  {r.status === "devolvido" && <Button size="sm" variant="ghost" onClick={() => undo.mutate(r.id)}>Desfazer</Button>}
+                  {r.stage === "na_base" && r.category === "avaria" && <Button size="sm" variant="outline" onClick={() => settle.mutate(r.id)}>Dar baixa</Button>}
+                  {r.stage !== "na_base" && <Button size="sm" variant="ghost" onClick={() => undo.mutate(r.id)}>Desfazer</Button>}
                   <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => archive.mutate(r.id)}>Arquivar</Button>
                 </td>
               </tr>
@@ -417,7 +417,7 @@ function Batches({ carrier }: { carrier: Carrier }) {
 
   async function download(id: string, date: string) {
     const { data, error } = await supabase.from("packages")
-      .select("id,code,carrier,category,status,district,weight_kg,notes,created_at,created_by_email,returned_at,returned_by_email,batch_id")
+      .select(PKG_COLS)
       .eq("batch_id", id);
     if (error) { toast.error("Não foi possível baixar"); return; }
     exportXlsx(`folha-devolucao-${carrier}-${date.slice(0, 10)}.xlsx`, [{ name: "Folha de devolução", rows: sheetRows(data as PackageRow[]) }]);

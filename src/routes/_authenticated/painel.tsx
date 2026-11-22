@@ -37,7 +37,7 @@ function Page() {
     <Shell email={user.email ?? ""} title="Visão geral" subtitle="Cada módulo tem seus próprios números. Nada é somado entre eles.">
       <Module title="Devoluções" to="/devolucoes" stats={[["Na base", d?.rb], ["Enviados hoje", d?.rs], ["Em conferência", d?.rl]]} />
       <Module title="PUDO" to="/pudo" stats={[["Na base", d?.pb], ["Enviados hoje", d?.ps], ["Em conferência", d?.pl]]} />
-      <Module title="PNR · Paguei e não recebi" to="/pnr" stats={[["Pendente", d?.pnr], ["Já enviado ao SOC · Resolvido", d?.pnrSent]]} />
+      <Module title="PNR" to="/pnr" stats={[["Pendentes", d?.pnr], ["Enviados ao SOC", d?.pnrSent]]} />
     </Shell>
   );
 }

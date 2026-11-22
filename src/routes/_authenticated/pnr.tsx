@@ -11,7 +11,7 @@ import { fetchByCodes, fetchPnrItems } from "@/lib/data";
 import { CARRIERS, exportXlsx, fmtDate, normalizeCode, pnrConfirmed, validateCode, type Carrier } from "@/lib/returns";
 
 export const Route = createFileRoute("/_authenticated/pnr")({
-  head: () => headMeta("PNR — Blink Retornos", "Controle de casos Paguei e não recebi importados, com baixa por envio SOC comprovado."),
+  head: () => headMeta("PNR — Blink Retornos", "Pacotes PNR importados da planilha, conciliados com envio SOC comprovado."),
   component: Page,
 });
 function Page() {
@@ -34,31 +34,42 @@ function Page() {
       const { error: savedError } = await supabase.from("pnr_items").insert({ code: c, carrier, notes: notes.trim().slice(0, 300) || null, created_by_email: email });
       if (savedError) throw savedError;
     },
-    onSuccess: () => { toast.success("PNR registrado"); setCode(""); setNotes(""); qc.invalidateQueries(); },
+    onSuccess: () => { toast.success("Pacote PNR registrado"); setCode(""); setNotes(""); qc.invalidateQueries(); },
     onError: (e: Error) => toast.error(e.message),
   });
-  const report = (rs: typeof rows) => rs.map((r) => ({ Código: r.code, Transportadora: CARRIERS.find((c) => c.id === r.carrier)?.name ?? r.carrier, Resultado: r.confirmed ? "Já enviado ao SOC · Resolvido" : "Pendente", Observação: r.notes ?? "", "Registrado em": fmtDate(r.created_at), "Importação PNR": r.source_import_id ?? "", Linha: r.source_row ?? "" }));
-  return <Shell email={email} title="PNR · Paguei e não recebi" subtitle="Controle de pendências importadas da sua planilha">
-    <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-      Importe a sua planilha PNR para acompanhar os casos sem se perder. Nada é apagado: os casos cujo pacote já tem
-      <b> envio ao SOC comprovado por uma importação confirmada</b> passam para a lista de <b>resolvidos</b>; os demais continuam em <b>pendentes</b> até a comprovação.
-    </p>
+  const report = (rs: typeof rows) => rs.map((r) => ({ Código: r.code, Transportadora: CARRIERS.find((c) => c.id === r.carrier)?.name ?? r.carrier, Situação: r.confirmed ? "Enviado ao SOC" : "Pendente", Observação: r.notes ?? "", "Importado em": fmtDate(r.created_at), "Importação PNR": r.source_import_id ?? "", Linha: r.source_row ?? "" }));
+  const displayed = tab === "pendente" ? pending : sent;
+  return <Shell email={email} title="PNR" subtitle="Pacotes importados da planilha PNR, conciliados com o envio ao SOC comprovado">
     <SheetImport kind="pnr" />
-    <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="grid gap-2 border-y py-4 sm:grid-cols-[180px_1fr_1fr_auto]">
-      <select aria-label="Transportadora do registro PNR" value={carrier} onChange={(e) => setCarrier(e.target.value as Carrier)} className="h-10 rounded-md border bg-card px-3 text-sm">{CARRIERS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-      <Input aria-label="Código PNR" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código" className="font-mono uppercase" />
-      <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Observação" />
-      <Button type="submit" disabled={!code.trim() || add.isPending}>Registrar</Button>
-    </form>
     {(items.error || pkgs.error) && <p role="alert" className="text-destructive">Não foi possível carregar a conciliação. <Button variant="outline" onClick={() => { void items.refetch(); void pkgs.refetch(); }}>Tentar novamente</Button></p>}
-    <div className="grid grid-cols-2 gap-3"><Stat label="Pendente" value={pkgs.isFetching ? "…" : pending.length} tone="dark" /><Stat label="Já enviado ao SOC · Resolvido" value={pkgs.isFetching ? "…" : sent.length} /></div>
-    <div className="flex flex-wrap gap-2">
-      <Button variant={tab === "pendente" ? "secondary" : "outline"} onClick={() => setTab("pendente")}>Pendente ({pending.length})</Button>
-      <Button variant={tab === "enviado" ? "secondary" : "outline"} onClick={() => setTab("enviado")}>Resolvido ({sent.length})</Button>
-      <Button className="sm:ml-auto" variant="outline" disabled={pkgs.isFetching || Boolean(pkgs.error)} onClick={() => exportXlsx("pnr-conciliacao.xlsx", [{ name: "Pendentes", rows: report(pending) }, { name: "Resolvidos", rows: report(sent) }])}>Baixar pendentes e resolvidos</Button>
+    <div className="grid grid-cols-3 gap-3">
+      <Stat label="Pacotes PNR" value={rows.length} />
+      <Stat label="Pendentes" value={pkgs.isFetching ? "…" : pending.length} tone="dark" />
+      <Stat label="Enviados ao SOC" value={pkgs.isFetching ? "…" : sent.length} />
     </div>
-    <div className="overflow-x-auto border"><table className="w-full min-w-[560px] text-sm"><thead className="bg-muted text-left"><tr><th className="p-3">Código</th><th className="p-3">Transportadora</th><th className="p-3">Resultado</th><th className="p-3">Registrado</th></tr></thead><tbody>
-      {(tab === "pendente" ? pending : sent).map((r) => <tr key={r.id} className="border-t"><td className="p-3 font-mono">{r.code}<div className="font-sans text-xs text-muted-foreground">{r.notes}</div></td><td className="p-3">{CARRIERS.find((c) => c.id === r.carrier)?.name}</td><td className="p-3">{r.confirmed ? "Já enviado ao SOC · Resolvido" : "Pendente"}</td><td className="p-3 text-xs">{fmtDate(r.created_at)}</td></tr>)}
+    <div className="flex flex-wrap gap-2">
+      <Button variant={tab === "pendente" ? "secondary" : "outline"} onClick={() => setTab("pendente")}>Pendentes ({pending.length})</Button>
+      <Button variant={tab === "enviado" ? "secondary" : "outline"} onClick={() => setTab("enviado")}>Enviados ao SOC ({sent.length})</Button>
+      <Button className="sm:ml-auto" variant="outline" disabled={pkgs.isFetching || Boolean(pkgs.error)} onClick={() => exportXlsx("pnr-conciliacao.xlsx", [{ name: "Pendentes", rows: report(pending) }, { name: "Enviados ao SOC", rows: report(sent) }])}>Baixar pendentes e enviados</Button>
+    </div>
+    <div className="overflow-x-auto border"><table className="w-full min-w-[640px] text-sm"><thead className="bg-muted text-left"><tr><th className="p-3">Código de rastreio</th><th className="p-3">Transportadora</th><th className="p-3">Situação</th><th className="p-3">Importado em</th><th className="p-3">Origem</th></tr></thead><tbody>
+      {displayed.map((r) => <tr key={r.id} className="border-t">
+        <td className="p-3 font-mono">{r.code}<div className="font-sans text-xs text-muted-foreground">{r.notes}</div></td>
+        <td className="p-3">{CARRIERS.find((c) => c.id === r.carrier)?.name}</td>
+        <td className="p-3">{r.confirmed ? "Enviado ao SOC" : "Pendente"}</td>
+        <td className="p-3 text-xs">{fmtDate(r.created_at)}</td>
+        <td className="p-3 text-xs text-muted-foreground">{r.source_import_id ? `Planilha PNR · linha ${r.source_row ?? "—"}` : "Registro manual"}</td>
+      </tr>)}
+      {!displayed.length && <tr className="border-t"><td colSpan={5} className="p-6 text-center text-muted-foreground">{tab === "pendente" ? "Nenhum pacote pendente." : "Nenhum pacote enviado ao SOC ainda."}</td></tr>}
     </tbody></table></div>
+    <details className="rounded-md border p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-muted-foreground">Adicionar pacote manualmente</summary>
+      <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mt-3 grid gap-2 sm:grid-cols-[180px_1fr_1fr_auto]">
+        <select aria-label="Transportadora do pacote PNR" value={carrier} onChange={(e) => setCarrier(e.target.value as Carrier)} className="h-10 rounded-md border bg-card px-3 text-sm">{CARRIERS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <Input aria-label="Código PNR" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código" className="font-mono uppercase" />
+        <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Observação" />
+        <Button type="submit" disabled={!code.trim() || add.isPending}>Registrar</Button>
+      </form>
+    </details>
   </Shell>;
 }

@@ -80,7 +80,7 @@ export function SheetImport({ kind }: { kind: "soc" | "pnr" }) {
       </label>
       <label className="min-w-0 text-sm font-medium">{kind === "soc" ? "Folha confirmada do SOC" : "Planilha PNR"}
         <input ref={input} aria-label={kind === "soc" ? "Folha confirmada do SOC" : "Planilha PNR"} type="file" accept=".xlsx,.xls,.csv,.tsv" disabled={busy || mutation.isPending} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ""; }} className="hidden" />
-        <Button type="button" variant="outline" className="mt-2 block" disabled={busy || mutation.isPending} onClick={() => input.current?.click()}>Selecionar arquivo</Button>
+        <Button type="button" variant={kind === "pnr" ? "default" : "outline"} className="mt-2 block" disabled={busy || mutation.isPending} onClick={() => input.current?.click()}>{kind === "pnr" ? "Importar planilha PNR" : "Selecionar arquivo"}</Button>
       </label>
       {busy && <span className="text-sm text-muted-foreground">Lendo folha…</span>}
     </div>

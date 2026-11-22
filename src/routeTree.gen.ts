@@ -13,7 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedConferenciaRouteImport } from './routes/_authenticated/conferencia'
+import { Route as AuthenticatedDevolucoesRouteImport } from './routes/_authenticated/devolucoes'
+import { Route as AuthenticatedEnvioRouteImport } from './routes/_authenticated/envio'
+import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedPnrRouteImport } from './routes/_authenticated/pnr'
+import { Route as AuthenticatedPudoRouteImport } from './routes/_authenticated/pudo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,9 +40,40 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConferenciaRoute =
+  AuthenticatedConferenciaRouteImport.update({
+    id: '/conferencia',
+    path: '/conferencia',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDevolucoesRoute = AuthenticatedDevolucoesRouteImport.update({
+  id: '/devolucoes',
+  path: '/devolucoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEnvioRoute = AuthenticatedEnvioRouteImport.update({
+  id: '/envio',
+  path: '/envio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHistoricoRoute = AuthenticatedHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPnrRoute = AuthenticatedPnrRouteImport.update({
+  id: '/pnr',
+  path: '/pnr',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPudoRoute = AuthenticatedPudoRouteImport.update({
+  id: '/pudo',
+  path: '/pudo',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -44,13 +81,25 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/conferencia': typeof AuthenticatedConferenciaRoute
+  '/devolucoes': typeof AuthenticatedDevolucoesRoute
+  '/envio': typeof AuthenticatedEnvioRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/pnr': typeof AuthenticatedPnrRoute
+  '/pudo': typeof AuthenticatedPudoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/conferencia': typeof AuthenticatedConferenciaRoute
+  '/devolucoes': typeof AuthenticatedDevolucoesRoute
+  '/envio': typeof AuthenticatedEnvioRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/pnr': typeof AuthenticatedPnrRoute
+  '/pudo': typeof AuthenticatedPudoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -58,20 +107,52 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/conferencia': typeof AuthenticatedConferenciaRoute
+  '/_authenticated/devolucoes': typeof AuthenticatedDevolucoesRoute
+  '/_authenticated/envio': typeof AuthenticatedEnvioRoute
+  '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/pnr': typeof AuthenticatedPnrRoute
+  '/_authenticated/pudo': typeof AuthenticatedPudoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/reset-password' | '/painel'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/conferencia'
+    | '/devolucoes'
+    | '/envio'
+    | '/historico'
+    | '/painel'
+    | '/pnr'
+    | '/pudo'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/reset-password' | '/painel'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/conferencia'
+    | '/devolucoes'
+    | '/envio'
+    | '/historico'
+    | '/painel'
+    | '/pnr'
+    | '/pudo'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/conferencia'
+    | '/_authenticated/devolucoes'
+    | '/_authenticated/envio'
+    | '/_authenticated/historico'
     | '/_authenticated/painel'
+    | '/_authenticated/pnr'
+    | '/_authenticated/pudo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -111,6 +192,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/conferencia': {
+      id: '/_authenticated/conferencia'
+      path: '/conferencia'
+      fullPath: '/conferencia'
+      preLoaderRoute: typeof AuthenticatedConferenciaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/devolucoes': {
+      id: '/_authenticated/devolucoes'
+      path: '/devolucoes'
+      fullPath: '/devolucoes'
+      preLoaderRoute: typeof AuthenticatedDevolucoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/envio': {
+      id: '/_authenticated/envio'
+      path: '/envio'
+      fullPath: '/envio'
+      preLoaderRoute: typeof AuthenticatedEnvioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/historico': {
+      id: '/_authenticated/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof AuthenticatedHistoricoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -118,15 +227,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pnr': {
+      id: '/_authenticated/pnr'
+      path: '/pnr'
+      fullPath: '/pnr'
+      preLoaderRoute: typeof AuthenticatedPnrRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pudo': {
+      id: '/_authenticated/pudo'
+      path: '/pudo'
+      fullPath: '/pudo'
+      preLoaderRoute: typeof AuthenticatedPudoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConferenciaRoute: typeof AuthenticatedConferenciaRoute
+  AuthenticatedDevolucoesRoute: typeof AuthenticatedDevolucoesRoute
+  AuthenticatedEnvioRoute: typeof AuthenticatedEnvioRoute
+  AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedPnrRoute: typeof AuthenticatedPnrRoute
+  AuthenticatedPudoRoute: typeof AuthenticatedPudoRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConferenciaRoute: AuthenticatedConferenciaRoute,
+  AuthenticatedDevolucoesRoute: AuthenticatedDevolucoesRoute,
+  AuthenticatedEnvioRoute: AuthenticatedEnvioRoute,
+  AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedPnrRoute: AuthenticatedPnrRoute,
+  AuthenticatedPudoRoute: AuthenticatedPudoRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

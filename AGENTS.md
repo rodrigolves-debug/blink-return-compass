@@ -31,3 +31,6 @@ use the editor.
 
 - Package changes are logged by a DB trigger into package_events and rows are archived (archived_at), never deleted — so no data is lost.
 - Return-sheet business rules live in src/lib/returns.ts with tests in src/lib/returns.test.ts.
+- Package lifecycle lives in packages.stage (na_base / enviado_soc / conferencia_legado); legacy status/returned_at/batch_id columns are kept read-only for history — never infer SOC shipment from them.
+- Each module (Devoluções, PUDO, Envio, Conferência, Histórico, PNR) is its own route under src/routes/_authenticated sharing src/components/app/Shell.tsx; PNR uses its own pnr_items table so it never mixes with package counters.
+- Sheet import never changes stages automatically; every imported line is stored in sheet_import_rows.

@@ -5,7 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
-  { to: "/painel", label: "Visão geral" },
+  { to: "/painel", label: "Visão geral", push: false },
+  { to: "/devolucoes", label: "Devoluções", push: false },
+  { to: "/pudo", label: "PUDO", push: false },
+  { to: "/envio", label: "Envio ao SOC", push: false },
+  { to: "/conferencia", label: "Conferência", push: false },
+  { to: "/historico", label: "Histórico", push: false },
+  { to: "/pnr", label: "PNR", push: true },
 ] as const;
 
 export function Shell({ email, title, subtitle, children }: { email: string; title: string; subtitle?: string; children: ReactNode }) {
@@ -48,7 +54,7 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6">
           {NAV.map((n) => (
             <Link key={n.to} to={n.to}
-              className={`whitespace-nowrap rounded-t-md px-4 py-2.5 text-sm font-semibold text-primary-foreground/70 hover:text-primary-foreground ${n.to === "/pnr" ? "ml-auto border-l border-primary-foreground/20" : ""}`}
+              className={`whitespace-nowrap rounded-t-md px-4 py-2.5 text-sm font-semibold text-primary-foreground/70 hover:text-primary-foreground ${n.push ? "ml-auto border-l border-primary-foreground/20" : ""}`}
               activeProps={{ className: "!bg-background !text-foreground" }}>
               {n.label}
             </Link>
@@ -66,7 +72,7 @@ export function Shell({ email, title, subtitle, children }: { email: string; tit
   );
 }
 
-export function Stat({ label, value, tone }: { label: string; value: number | string; tone?: "dark" | "accent" }) {
+export function Stat({ label, value, tone }: { label: string; value: number | string; tone?: "dark" | "accent" | undefined }) {
   const cls = tone === "dark" ? "bg-primary text-primary-foreground" : tone === "accent" ? "bg-accent text-accent-foreground" : "bg-card";
   return (
     <div className={`rounded-md border p-4 ${cls}`}>

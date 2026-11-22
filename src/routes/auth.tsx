@@ -78,7 +78,7 @@ function AuthPage() {
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">Doca de retornos</p>
           <h1 className="mt-4 max-w-md text-5xl font-extrabold leading-[1.05]">Para uma entrega eficiente, vem com a Blink Logística Inteligente.</h1>
-          <p className="mt-6 max-w-sm text-primary-foreground/70">Shopee, iMile e Total Express num só lugar — com histórico salvo e folha de devolução pronta pra imprimir.</p>
+          <p className="mt-6 max-w-sm text-primary-foreground/70">Shopee, iMile e Total Express num só lugar</p>
         </div>
         <div className="font-mono text-xs text-primary-foreground/50">Acesso restrito · dados confidenciais</div>
       </aside>

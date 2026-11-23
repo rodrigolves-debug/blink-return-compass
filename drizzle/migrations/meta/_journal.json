@@ -64,6 +64,13 @@
       "when": 1795437777458,
       "tag": "0008_restrict_receiving_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795438191750,
+      "tag": "0009_archive_test_receiving_without_erasing_history",
+      "breakpoints": true
     }
   ]
 }

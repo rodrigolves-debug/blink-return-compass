@@ -2,7 +2,7 @@ import type { Carrier } from "./returns";
 import { CARRIERS, normalizeCode, validateCode } from "./returns";
 import type { Tables } from "@/integrations/supabase/types";
 
-export type ReceivingScan = Tables<"receiving_scans">;
+export type ReceivingScan = Omit<Tables<"receiving_scans">, "archived_at" | "archive_reason"> & { archived_at?: string | null; archive_reason?: string | null };
 export const RECEIVING_CITIES = ["Antas", "Canudos", "Sítio", "Novo Triunfo", "Pedro Alexandre", "Coronel", "Jeremoabo"] as const;
 export const RECEIVING_PERIODS = [{ id: "today", name: "Hoje" }, { id: "7", name: "7 dias" }, { id: "month", name: "Mês atual" }, { id: "all", name: "Todo período" }];
 export type ReceivingFilters = { carrier: Carrier | "all"; city: string; period: string; day: string };
@@ -30,9 +30,10 @@ export function receivingBounds(f: ReceivingFilters): { start: string | null; en
 }
 export function filterReceiving(rows: readonly ReceivingScan[], f: ReceivingFilters) {
   const { start, end } = receivingBounds(f);
-  return rows.filter((r) => (f.carrier === "all" || r.carrier === f.carrier) && (f.city === "all" || r.city === f.city) && (!start || new Date(r.scanned_at).getTime() >= new Date(start).getTime()) && new Date(r.scanned_at).getTime() < new Date(end).getTime());
+  return rows.filter((r) => !r.archived_at && (f.carrier === "all" || r.carrier === f.carrier) && (f.city === "all" || r.city === f.city) && (!start || new Date(r.scanned_at).getTime() >= new Date(start).getTime()) && new Date(r.scanned_at).getTime() < new Date(end).getTime());
 }
 export function receivingSummary(rows: readonly ReceivingScan[], grouping: Grouping) {
+  rows = rows.filter((r) => !r.archived_at);
   const periods = new Map<string, number>();
   const cities = new Map<string, { carrier: Carrier; city: string; count: number }>();
   for (const r of rows) {
@@ -46,6 +47,7 @@ export function receivingSummary(rows: readonly ReceivingScan[], grouping: Group
 }
 export const carrierName = (carrier: Carrier) => CARRIERS.find((c) => c.id === carrier)?.name ?? carrier;
 export function receivingSheets(rows: readonly ReceivingScan[], grouping: Grouping = "day") {
+  rows = rows.filter((r) => !r.archived_at);
   const summary = receivingSummary(rows, grouping);
   return [
     { name: "Resumo por cidade", rows: summary.cities.map((r) => ({ Transportadora: carrierName(r.carrier), Cidade: r.city, "Quantidade de pacotes": r.count })) },

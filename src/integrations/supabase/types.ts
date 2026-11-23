@@ -220,6 +220,8 @@ export type Database = {
       }
       receiving_scans: {
         Row: {
+          archive_reason: string | null
+          archived_at: string | null
           carrier: Database["public"]["Enums"]["carrier"]
           city: string
           code: string
@@ -230,6 +232,8 @@ export type Database = {
           scanner_id: string
         }
         Insert: {
+          archive_reason?: string | null
+          archived_at?: string | null
           carrier: Database["public"]["Enums"]["carrier"]
           city: string
           code: string
@@ -240,6 +244,8 @@ export type Database = {
           scanner_id: string
         }
         Update: {
+          archive_reason?: string | null
+          archived_at?: string | null
           carrier?: Database["public"]["Enums"]["carrier"]
           city?: string
           code?: string

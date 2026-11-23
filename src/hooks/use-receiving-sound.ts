@@ -15,15 +15,16 @@ export function useReceivingSound() {
     const ctx = audio.current;
     if (!enabled || !ctx || ctx.state !== "running") return;
     for (let i = 0; i < (success ? 1 : 2); i++) {
-      const start = ctx.currentTime + i * 0.16;
+      const start = ctx.currentTime + i * 0.26;
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
       oscillator.frequency.value = success ? 880 : 220;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.10);
+      gain.gain.exponentialRampToValueAtTime(0.55, start + 0.01);
+      gain.gain.setValueAtTime(0.55, start + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.20);
       oscillator.connect(gain); gain.connect(ctx.destination);
-      oscillator.start(start); oscillator.stop(start + 0.12);
+      oscillator.start(start); oscillator.stop(start + 0.22);
     }
   }
   useEffect(() => () => { void audio.current?.close(); }, []);

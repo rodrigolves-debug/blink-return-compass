@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IMPORT_LABELS } from "@/components/app/SheetImport";
+import { bahiaTime, carrierName } from "@/lib/receiving";
 import { Shell, headMeta } from "@/components/app/Shell";
 import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
 
@@ -98,14 +99,19 @@ function Timeline() {
     const c = normalizeCode(code);
     const { data: pk } = await supabase.from("packages").select("id").eq("code", c);
     const ids = (pk ?? []).map((p) => p.id);
-    if (!ids.length) { setItems([]); return; }
-    const { data } = await supabase.from("package_events").select("*").in("package_id", ids).order("created_at");
-    setItems((data ?? []).map((ev) => {
+    const { data: scans } = await supabase.from("receiving_scans").select("scanned_at,city,carrier,scanned_by_email,archived_at,archive_reason").eq("code", c).order("scanned_at");
+    const data = ids.length ? (await supabase.from("package_events").select("*").in("package_id", ids).order("created_at")).data : [];
+    const events = (data ?? []).map((ev) => {
       const s = ev.snapshot as { stage?: Stage; category?: string; archived_at?: string | null; created_by_email?: string; sent_by_email?: string };
       const who = ev.action === "insert" ? s.created_by_email : s.sent_by_email ?? s.created_by_email;
       const what = ev.action === "insert" ? `Bipado (${s.category})` : s.archived_at ? "Arquivado" : `Etapa: ${s.stage ? STAGES[s.stage] : "atualizado"}`;
       return { at: ev.created_at, text: `${what}${who ? ` · ${who}` : ""}` };
-    }));
+    });
+    for (const scan of scans ?? []) {
+      events.push({ at: scan.scanned_at, text: `Recebimento · ${carrierName(scan.carrier)} · ${scan.city} · ${bahiaTime(scan.scanned_at)} · ${scan.scanned_by_email}` });
+      if (scan.archived_at) events.push({ at: scan.archived_at, text: `Recebimento arquivado · ${scan.archive_reason ?? ""}` });
+    }
+    setItems(events.sort((a, b) => a.at.localeCompare(b.at)));
   }
   return (
     <section className="rounded-md border bg-card p-4">

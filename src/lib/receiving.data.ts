@@ -11,7 +11,7 @@ export async function fetchReceiving(f: ReceivingFilters, all = false, signal?: 
   const cutoff = all ? new Date(Math.min(new Date(end).getTime(), Date.now())).toISOString() : end;
   let total = 0;
   for (let from = 0; ; from += 1000) {
-    let q = supabase.from("receiving_scans").select(RECEIVING_COLUMNS, { count: "exact" }).lt("scanned_at", cutoff);
+    let q = supabase.from("receiving_scans").select(RECEIVING_COLUMNS, { count: "exact" }).is("archived_at", null).lt("scanned_at", cutoff);
     if (start) q = q.gte("scanned_at", start);
     if (f.carrier !== "all") q = q.eq("carrier", f.carrier);
     if (f.city !== "all") q = q.eq("city", f.city);
@@ -34,7 +34,7 @@ export async function persistReceiving(input: ScanInput): Promise<{ duplicate: b
   const { data, error } = await supabase.from("receiving_scans").insert({ ...input, code }).select(RECEIVING_COLUMNS).single();
   if (!error && data) return { duplicate: false, row: data };
   if (error?.code === "23505") {
-    const prior = await supabase.from("receiving_scans").select(RECEIVING_COLUMNS).eq("carrier", input.carrier).eq("code", code).single();
+    const prior = await supabase.from("receiving_scans").select(RECEIVING_COLUMNS).is("archived_at", null).eq("carrier", input.carrier).eq("code", code).single();
     if (prior.error) throw prior.error;
     return { duplicate: true, row: prior.data };
   }

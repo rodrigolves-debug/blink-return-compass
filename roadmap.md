@@ -12,3 +12,5 @@
 - [x] Implementar bipagem, som confirmado, monitoramento e exportação paginada.
 - [x] Adicionar relatório independente, testes e verificação desktop/mobile sem dados de teste nem publicação.
 - [ ] Verificar gravação e entrega real entre dois notebooks após uma primeira bipagem operacional; bloqueado pela exigência de não inserir dados de teste.
+- [x] Aumentar o volume e a duração do som de recebimento e validar os testes.
+- [x] Zerar todas as listas operacionais de teste por arquivamento, preservando histórico; banco e telas verificados com zero ativos, histórico consultável.

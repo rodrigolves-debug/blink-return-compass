@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReceivingScan } from "./receiving";
-const mocks = vi.hoisted(() => ({ from: vi.fn(), select: vi.fn(), lt: vi.fn(), gte: vi.fn(), eq: vi.fn(), order: vi.fn(), range: vi.fn(), insert: vi.fn(), single: vi.fn() }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), select: vi.fn(), is: vi.fn(), lt: vi.fn(), gte: vi.fn(), eq: vi.fn(), order: vi.fn(), range: vi.fn(), insert: vi.fn(), single: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mocks.from } }));
 import { fetchReceiving, persistReceiving, submitReceiving, type ScanInput } from "./receiving.data";
 const input: ScanInput = { carrier: "shopee", city: "Antas", code: " br 001 ", scanner_id: "device", scanned_by: "user", scanned_by_email: "analista@example.test" };
@@ -8,7 +8,7 @@ const row: ReceivingScan = { ...input, code: "BR001", id: "1", scanned_at: "2026
 describe("persistência e consultas de Recebimento", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const key of ["from", "select", "lt", "gte", "eq", "order", "insert"] as const) mocks[key].mockReturnValue(mocks);
+    for (const key of ["from", "select", "is", "lt", "gte", "eq", "order", "insert"] as const) mocks[key].mockReturnValue(mocks);
   });
   it("grava somente receiving_scans com identidade e sem enviar timestamp do navegador", async () => {
     mocks.single.mockResolvedValueOnce({ data: row, error: null });
@@ -31,11 +31,17 @@ describe("persistência e consultas de Recebimento", () => {
     mocks.range.mockResolvedValueOnce({ data: [row], count: 1200, error: null });
     expect((await fetchReceiving(f)).total).toBe(1200);
     expect(mocks.range).toHaveBeenLastCalledWith(0, 199);
+    expect(mocks.is).toHaveBeenCalledWith("archived_at", null);
     mocks.range.mockResolvedValueOnce({ data: Array.from({ length: 1000 }, (_, i) => ({ ...row, id: String(i) })), count: 1001, error: null }).mockResolvedValueOnce({ data: [{ ...row, id: "999" }, { ...row, id: "1000" }], count: 1001, error: null });
     expect((await fetchReceiving(f, true)).rows).toHaveLength(1001);
     expect(mocks.range.mock.calls.slice(-2)).toEqual([[0, 999], [1000, 1999]]);
     expect(mocks.gte).toHaveBeenCalledWith("scanned_at", "2026-11-23T03:00:00.000Z");
     expect(mocks.lt).toHaveBeenCalledWith("scanned_at", "2026-11-24T03:00:00.000Z");
+  });
+  it("consulta de duplicidade ignora os testes arquivados", async () => {
+    mocks.single.mockResolvedValueOnce({ data: null, error: { code: "23505" } }).mockResolvedValueOnce({ data: row, error: null });
+    await persistReceiving(input);
+    expect(mocks.is.mock.calls).toEqual([["archived_at", null]]);
   });
   it("falha de página não retorna exportação incompleta", async () => {
     mocks.range.mockResolvedValueOnce({ data: Array.from({ length: 1000 }, () => row), count: 1200, error: null }).mockResolvedValueOnce({ error: new Error("rede"), data: null });

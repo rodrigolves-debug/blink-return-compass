@@ -57,4 +57,10 @@ describe("Recebimento independente", () => {
   it("estado vazio não inventa volumes", () => {
     expect(receivingSummary([], "day")).toEqual({ total: 0, timeline: [], cities: [] });
   });
+  it("testes arquivados ficam fora dos filtros, totais e exportações operacionais", () => {
+    const rows = [row(), row({ id: "2", code: "BR002", archived_at: "2026-11-23T12:48:00Z" })];
+    expect(filterReceiving(rows, filters).map((r) => r.id)).toEqual(["1"]);
+    expect(receivingSummary(rows, "day").total).toBe(1);
+    expect(receivingSheets(rows)[1]?.rows).toHaveLength(1);
+  });
 });

@@ -5,7 +5,7 @@ import type { Tables } from "@/integrations/supabase/types";
 export type ReceivingScan = Omit<Tables<"receiving_scans">, "archived_at" | "archive_reason"> & { archived_at?: string | null; archive_reason?: string | null };
 export const RECEIVING_CITIES = ["Antas", "Canudos", "Sítio", "Novo Triunfo", "Pedro Alexandre", "Coronel", "Jeremoabo"] as const;
 export const RECEIVING_PERIODS = [{ id: "today", name: "Hoje" }, { id: "7", name: "7 dias" }, { id: "month", name: "Mês atual" }, { id: "all", name: "Todo período" }];
-export type ReceivingFilters = { carrier: Carrier | "all"; city: string; period: string; day: string };
+export type ReceivingFilters = { carrier: Carrier | "all"; city: string; period: string; day: string; search?: string };
 export type Grouping = "day" | "month" | "year";
 export const citiesFor = (carrier: Carrier | "all"): readonly string[] => carrier === "total_express" || carrier === "all" ? [...RECEIVING_CITIES, "Uauá"] : RECEIVING_CITIES;
 export function validateReceiving(carrier: Carrier, city: string, raw: string) {

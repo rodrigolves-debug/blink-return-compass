@@ -15,6 +15,8 @@ export async function fetchReceiving(f: ReceivingFilters, all = false, signal?: 
     if (start) q = q.gte("scanned_at", start);
     if (f.carrier !== "all") q = q.eq("carrier", f.carrier);
     if (f.city !== "all") q = q.eq("city", f.city);
+    const term = normalizeCode(f.search ?? "").replace(/[%_\\]/g, "");
+    if (term) q = q.ilike("code", `%${term}%`);
     q = q.order("scanned_at", { ascending: false }).order("id", { ascending: false }).range(from, from + (all ? 999 : 199));
     if (signal) q = q.abortSignal(signal);
     const { data, error, count } = await q;

@@ -1,15 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Download, ScanLine, Volume2, VolumeX, RefreshCw } from "lucide-react";
+import { Download, ScanLine, Volume2, VolumeX, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Shell, Stat, headMeta } from "@/components/app/Shell";
-import { ReceivingFilters, ReceivingSelect } from "@/components/app/ReceivingFilters";
+import { Shell, headMeta } from "@/components/app/Shell";
+import { ReceivingSelect } from "@/components/app/ReceivingFilters";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CARRIERS, exportXlsx, type Carrier } from "@/lib/returns";
-import { bahiaDay, bahiaTime, carrierName, citiesFor, receivingSheets, validateReceiving, type ReceivingFilters as Filters, type ReceivingScan } from "@/lib/receiving";
+import { bahiaDay, bahiaTime, carrierName, citiesFor, RECEIVING_PERIODS, receivingSheets, validateReceiving, type ReceivingFilters as Filters, type ReceivingScan } from "@/lib/receiving";
 import { fetchReceiving, receivingQuery, submitReceiving } from "@/lib/receiving.data";
 import { useReceivingLive } from "@/hooks/use-receiving-live";
 import { useReceivingSound } from "@/hooks/use-receiving-sound";
@@ -35,7 +35,10 @@ function ReceivingPage() {
   const [notice, setNotice] = useState<{ error: boolean; message: string } | null>(null);
   const [last, setLast] = useState<ReceivingScan | null>(null);
   const [filters, setFilters] = useState<Filters>(() => ({ carrier: "all", city: "all", period: "today", day: bahiaDay(new Date()) }));
-  const query = useQuery(receivingQuery(filters));
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => { const t = setTimeout(() => setTerm(search), 300); return () => clearTimeout(t); }, [search]);
+  const query = useQuery({ ...receivingQuery({ ...filters, search: term }), placeholderData: (prev) => prev });
   useEffect(() => {
     scanner.current = sessionStorage.getItem("blink-receiving-scanner") || crypto.randomUUID();
     sessionStorage.setItem("blink-receiving-scanner", scanner.current);
@@ -70,29 +73,61 @@ function ReceivingPage() {
   }
   async function download() {
     setExporting(true);
-    try { const { rows } = await fetchReceiving(filters, true); exportXlsx(`blink-recebimentos-${filters.day}.xlsx`, receivingSheets(rows)); }
+    try { const { rows } = await fetchReceiving({ ...filters, search: term }, true); exportXlsx(`blink-recebimentos-${filters.day}.xlsx`, receivingSheets(rows)); }
     catch { toast.error("Não foi possível exportar. Nenhuma planilha parcial foi gerada; tente novamente."); }
     finally { setExporting(false); }
   }
+  const rows = query.data?.rows ?? [];
+  const setView = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+  const viewCarrier = (id: string) => { const c = CARRIERS.find((x) => x.id === id)?.id ?? "all"; setFilters((f) => ({ ...f, carrier: c, city: citiesFor(c).includes(f.city) ? f.city : "all" })); };
+  const cell = "border-r border-b px-2 py-0 h-9 whitespace-nowrap";
   return <Shell email={user.email ?? ""} title="Recebimento" subtitle="Entrada de pacotes por cidade">
-    <section aria-label="Bipagem de recebimento" className="space-y-4 border-y py-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><ScanLine className="size-5 text-primary" />Bipar pacotes</h2><Button variant="ghost" size="sm" onClick={sound.toggle} aria-pressed={sound.enabled}>{sound.enabled ? <Volume2 /> : <VolumeX />}{sound.enabled ? sound.ready ? "Som ligado" : "Ativar som" : "Som desligado"}</Button></div>
-      <form onSubmit={scan} onPointerDown={() => void sound.activate()} onKeyDown={() => void sound.activate()} className="grid items-end gap-3 lg:grid-cols-[1fr_1fr_2fr_auto]">
+    <div className="flex min-w-0 flex-col gap-2">
+      <form aria-label="Bipagem de recebimento" onSubmit={scan} onPointerDown={() => void sound.activate()} onKeyDown={() => void sound.activate()} className="grid grid-cols-2 items-end gap-2 rounded-md border bg-card p-2 md:grid-cols-[10rem_11rem_minmax(0,1fr)_auto_auto]">
         <fieldset disabled={saving} className="contents">
-          <ReceivingSelect label="Transportadora deste recebimento" value={carrier} options={CARRIERS} onChange={(v) => { const next = CARRIERS.find((c) => c.id === v)?.id; if (next) { setCarrier(next); if (!citiesFor(next).includes(city)) setCity(""); } }} />
+          <ReceivingSelect label="Transportadora" value={carrier} options={CARRIERS} onChange={(v) => { const next = CARRIERS.find((c) => c.id === v)?.id; if (next) { setCarrier(next); if (!citiesFor(next).includes(city)) setCity(""); } }} />
           <ReceivingSelect label="Cidade deste recebimento" value={city} options={citiesFor(carrier).map((name) => ({ id: name, name }))} onChange={(v) => { setCity(v); input.current?.focus(); }} />
-          <label className="min-w-0 space-y-1.5 text-xs font-medium">{selected?.codeLabel ?? "Código"}<Input ref={input} aria-label="Código de recebimento" value={code} onChange={(e) => setCode(e.target.value)} placeholder={selected?.hint} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="font-mono" disabled={saving} required maxLength={120} /></label>
+          <label className="col-span-2 min-w-0 space-y-1.5 text-xs font-medium md:col-span-1">{selected?.codeLabel ?? "Código"}<Input ref={input} autoFocus aria-label="Código de recebimento" value={code} onChange={(e) => setCode(e.target.value)} placeholder={selected?.hint} autoComplete="off" autoCapitalize="characters" spellCheck={false} className="font-mono" disabled={saving} required maxLength={120} /></label>
           <Button type="submit" disabled={saving || !city || !code.trim()}><ScanLine />{saving ? "Salvando…" : "Receber"}</Button>
         </fieldset>
+        <Button type="button" variant="ghost" onClick={sound.toggle} aria-pressed={sound.enabled}>{sound.enabled ? <Volume2 /> : <VolumeX />}{sound.enabled ? sound.ready ? "Som ligado" : "Ativar som" : "Som desligado"}</Button>
       </form>
-      {saving && <p role="status" className="text-sm text-muted-foreground">Salvando… aguardando confirmação.</p>}
-      {notice && <p role={notice.error ? "alert" : "status"} className={`break-words border-l-4 pl-3 text-sm ${notice.error ? "border-destructive text-destructive" : "border-primary text-primary"}`}>{notice.message}</p>}
-    </section>
-    <div className="grid gap-3 sm:grid-cols-3"><Stat label="Recebidos nos filtros" value={query.data?.total ?? "—"} tone="dark" /><Stat label="Bipagens na tabela" value={query.data?.rows.length ?? "—"} /><div className="rounded-md border bg-card p-4"><p className="text-xs text-muted-foreground">Último recebido neste computador</p><p className="mt-2 break-all font-mono font-semibold">{last?.code ?? "—"}</p>{last && <p className="mt-1 text-xs text-muted-foreground">{last.city} · {bahiaTime(last.scanned_at)}</p>}</div></div>
-    <section aria-labelledby="receiving-feed-title" className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="receiving-feed-title" className="text-lg font-semibold">Monitoramento de recebimentos</h2><p className="mt-1 text-xs text-muted-foreground">Últimos 200 recebidos · horário America/Bahia · <span role="status">{live ? "Ao vivo" : "Reconectando ao acompanhamento ao vivo…"}</span></p></div><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Atualizar recebimentos" disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw /></Button><Button variant="outline" onClick={download} disabled={exporting}><Download />{exporting ? "Exportando…" : "Exportar recebimentos"}</Button></div></div>
-      <ReceivingFilters value={filters} onChange={setFilters} />
-      {query.isPending ? <p className="py-12 text-center text-sm" role="status">Carregando recebimentos…</p> : query.isError ? <div role="alert"><p>Não foi possível carregar a tabela. Verifique a conexão.</p><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div> : !query.data.rows.length ? <p role="status" className="py-12 text-center text-sm text-muted-foreground">Nenhum recebimento para os filtros selecionados.</p> : <Table><TableHeader><TableRow><TableHead>Horário da bipagem</TableHead><TableHead>Cidade</TableHead><TableHead>Transportadora</TableHead><TableHead>BR / AWB / Código</TableHead><TableHead>Bipado por</TableHead></TableRow></TableHeader><TableBody>{query.data.rows.map((r) => <TableRow key={r.id} className={recent.has(r.id) ? "bg-accent/15" : ""}><TableCell className="whitespace-nowrap font-mono">{bahiaTime(r.scanned_at)}<span className="block text-xs text-muted-foreground">{bahiaDay(r.scanned_at).split("-").reverse().join("/")}</span></TableCell><TableCell className="whitespace-nowrap">{r.city}</TableCell><TableCell className="whitespace-nowrap">{carrierName(r.carrier)}</TableCell><TableCell className="whitespace-nowrap font-mono font-semibold">{r.code}</TableCell><TableCell className="max-w-56 break-all text-xs">{r.scanned_by_email}</TableCell></TableRow>)}</TableBody></Table>}
-    </section>
+      <div className="min-h-5 text-xs" aria-live="polite">
+        {saving ? <p role="status" className="text-muted-foreground">Salvando… aguardando confirmação.</p> : notice ? <p role={notice.error ? "alert" : "status"} className={`break-words ${notice.error ? "text-destructive" : "text-primary"}`}>{notice.message}</p> : null}
+      </div>
+      <section aria-labelledby="receiving-feed-title" className="min-w-0 overflow-hidden rounded-md border bg-card">
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 p-2">
+          <h2 id="receiving-feed-title" className="text-sm font-semibold">Recebimentos ao vivo</h2>
+          <span role="status" className="flex items-center gap-1 text-xs"><span className={`size-2 rounded-full ${live ? "bg-success" : "bg-muted-foreground"}`} />{live ? "Ao vivo" : "Reconectando…"}</span>
+          <span className="text-xs text-muted-foreground">{query.data ? `${rows.length} de ${query.data.total} recebidos` : "—"}{last ? ` · Última bipagem aqui ${bahiaTime(last.scanned_at)}` : ""}</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <CompactSelect label="Período" value={filters.period} options={RECEIVING_PERIODS} onChange={(period) => setView({ period })} />
+            <CompactSelect label="Transportadora para visualizar" value={filters.carrier} options={[{ id: "all", name: "Todas transp." }, ...CARRIERS]} onChange={viewCarrier} />
+            <CompactSelect label="Cidade para visualizar" value={filters.city} options={[{ id: "all", name: "Todas as cidades" }, ...citiesFor(filters.carrier).map((n) => ({ id: n, name: n }))]} onChange={(c) => setView({ city: c })} />
+            <div className="relative"><Search className="pointer-events-none absolute left-2 top-2 size-4 text-muted-foreground" /><Input aria-label="Buscar código" placeholder="Buscar código" value={search} onChange={(e) => setSearch(e.target.value)} className="h-8 w-40 pl-7 font-mono text-xs" /></div>
+            <Button variant="outline" size="icon" className="size-8" aria-label="Atualizar recebimentos" disabled={query.isFetching} onClick={() => void query.refetch()}><RefreshCw /></Button>
+            <Button variant="outline" size="sm" onClick={download} disabled={exporting}><Download />{exporting ? "Exportando…" : "Exportar"}</Button>
+          </div>
+        </div>
+        <div className="h-[calc(100vh-330px)] min-h-[420px] overflow-auto">
+          {query.isPending ? <p className="py-12 text-center text-sm" role="status">Carregando recebimentos…</p> : query.isError ? <div role="alert" className="p-6 text-sm"><p>Não foi possível carregar a tabela. Verifique a conexão.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void query.refetch()}>Tentar novamente</Button></div> :
+          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-sm">
+            <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-semibold"><tr>{["#", "Horário", "Cidade", "Transportadora", "BR / AWB / Código", "Bipado por"].map((h, i) => <th key={h} scope="col" className={`${cell} ${i === 0 ? "w-12 text-center text-muted-foreground" : ""}`}>{h}</th>)}</tr></thead>
+            <tbody>{rows.length ? rows.map((r, i) => <tr key={r.id} className={recent.has(r.id) ? "bg-accent/25 transition-colors" : i % 2 ? "bg-muted/30" : ""}>
+              <td className={`${cell} text-center text-xs text-muted-foreground`}>{i + 1}</td>
+              <td className={`${cell} font-mono`}>{bahiaTime(r.scanned_at)} <span className="text-xs text-muted-foreground">{bahiaDay(r.scanned_at).split("-").reverse().join("/")}</span></td>
+              <td className={cell}><button type="button" className="hover:underline" title="Filtrar esta cidade" onClick={() => setView({ city: r.city })}>{r.city}</button></td>
+              <td className={cell}><button type="button" className="hover:underline" title="Filtrar esta transportadora" onClick={() => viewCarrier(r.carrier)}>{carrierName(r.carrier)}</button></td>
+              <td className={`${cell} font-mono font-semibold`}>{r.code}</td>
+              <td className={`${cell} text-xs`}>{r.scanned_by_email}</td>
+            </tr>) : <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">Nenhum recebimento para os filtros selecionados.</td></tr>}</tbody>
+          </table>}
+        </div>
+      </section>
+    </div>
   </Shell>;
+}
+
+function CompactSelect({ label, value, options, onChange }: { label: string; value: string; options: readonly { id: string; name: string }[]; onChange: (v: string) => void }) {
+  return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="h-8 w-auto min-w-28 text-xs"><SelectValue /></SelectTrigger><SelectContent>{options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent></Select>;
 }

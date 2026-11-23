@@ -14,3 +14,4 @@
 - [ ] Verificar gravação e entrega real entre dois notebooks após uma primeira bipagem operacional; bloqueado pela exigência de não inserir dados de teste.
 - [x] Aumentar o volume e a duração do som de recebimento e validar os testes.
 - [x] Zerar todas as listas operacionais de teste por arquivamento, preservando histórico; banco e telas verificados com zero ativos, histórico consultável.
+- [x] Conferir a exclusão de testes em todos os fluxos e atualizar telas de Recebimento abertas após arquivamento administrativo; teste de evento sem novas gravações.

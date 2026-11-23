@@ -9,6 +9,9 @@ export function useReceivingLive() {
   useEffect(() => {
     let refresh: ReturnType<typeof setTimeout> | undefined;
     const expiry = new Map<string, ReturnType<typeof setTimeout>>();
+    const invalidateReceiving = () => {
+      if (!refresh) refresh = setTimeout(() => { refresh = undefined; void qc.invalidateQueries({ queryKey: ["receiving"] }); }, 250);
+    };
     const channel = supabase.channel(`receiving-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "receiving_scans" }, ({ new: row }) => {
         const id: unknown = row["id"];
@@ -18,8 +21,9 @@ export function useReceivingLive() {
           if (oldTimer) clearTimeout(oldTimer);
           expiry.set(id, setTimeout(() => { setRecent((ids) => new Set([...ids].filter((v) => v !== id))); expiry.delete(id); }, 7000));
         }
-        if (!refresh) refresh = setTimeout(() => { refresh = undefined; void qc.invalidateQueries({ queryKey: ["receiving"] }); }, 250);
+        invalidateReceiving();
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "receiving_scans" }, invalidateReceiving)
       .subscribe((status) => {
         setLive(status === "SUBSCRIBED");
         if (status === "SUBSCRIBED") void qc.invalidateQueries({ queryKey: ["receiving"] });

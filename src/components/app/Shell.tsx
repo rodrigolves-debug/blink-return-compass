@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, PackageOpen, MapPin, FileDown, FileUp, History, ChartNoAxesCombined, ClipboardList, Menu, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
+import { LayoutDashboard, PackageOpen, MapPin, FileDown, FileUp, History, ChartNoAxesCombined, Menu, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
@@ -19,7 +19,6 @@ const NAV = [
     { to: "/historico", label: "Histórico", icon: History },
   ] },
   { group: "Análise", items: [{ to: "/relatorios", label: "Relatórios", icon: ChartNoAxesCombined }] },
-  { group: "PNR", items: [{ to: "/pnr", label: "PNR", icon: ClipboardList }] },
 ] as const;
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
@@ -31,7 +30,7 @@ function Brand({ collapsed = false }: { collapsed?: boolean }) {
 
 function Navigation({ collapsed = false, onChoose }: { collapsed?: boolean; onChoose?: () => void }) {
   return <nav aria-label="Navegação principal" className="flex-1 space-y-7 overflow-y-auto px-3 py-5">
-    {NAV.map((group) => <section key={group.group} aria-label={group.group} className={group.group === "PNR" ? "border-t border-sidebar-border pt-5" : ""}>
+    {NAV.map((group) => <section key={group.group} aria-label={group.group} className="">
       <h2 className={collapsed ? "sr-only" : "mb-2 px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground"}>{group.group}</h2>
       <div className="space-y-1">
         {group.items.map((item) => <Button asChild variant="ghost" key={item.to} className={`h-11 w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${collapsed ? "justify-center px-0" : "justify-start gap-3 px-3"}`}>

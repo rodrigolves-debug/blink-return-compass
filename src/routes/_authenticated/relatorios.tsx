@@ -77,7 +77,7 @@ function ReportsPage() {
         <Button className="flex-1 xl:flex-none" onClick={download} disabled={exporting || !report.active.length}><ArrowDownToLine aria-hidden="true" />{exporting ? "Exportando…" : "Exportar XLSX"}</Button>
       </div>
     </div>
-    <p className="text-xs text-muted-foreground">Fluxo: {filters.period === "all" ? "todo período" : `${report.start.toLocaleDateString("pt-BR")} a ${now.toLocaleDateString("pt-BR")}`} · Estoque, legado e distribuições: situação atual, sem corte de período. PNR e arquivados ficam fora. Atualizado em {fmtDate(new Date(dataUpdatedAt).toISOString())}.</p>
+    <p className="text-xs text-muted-foreground">Fluxo: {filters.period === "all" ? "todo período" : `${report.start.toLocaleDateString("pt-BR")} a ${now.toLocaleDateString("pt-BR")}`} · Estoque, legado e distribuições: situação atual, sem corte de período. Arquivados ficam fora. Atualizado em {fmtDate(new Date(dataUpdatedAt).toISOString())}.</p>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Indicadores operacionais">
       <Stat label="Recebidos no período" value={num(report.received.length)} />
       <Stat label="SOC confirmado no período" value={num(report.sent.length)} tone="dark" />

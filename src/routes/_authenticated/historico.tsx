@@ -69,7 +69,7 @@ function Page() {
         </ul>
       </section>
       <section className="rounded-md border bg-card">
-        <h2 className="border-b p-4 font-bold">Folhas importadas · SOC e PNR</h2>
+        <h2 className="border-b p-4 font-bold">Folhas importadas</h2>
         <ul>
           {imports.data?.length === 0 && <li className="p-6 text-sm text-muted-foreground">Nenhuma conferência ainda.</li>}
           {imports.data?.map((i) => {
@@ -77,7 +77,7 @@ function Page() {
             return (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-t p-4 first:border-t-0">
                 <div>
-                  <div className="font-semibold">{i.file_name} · {i.kind === "soc" ? "SOC confirmado" : i.kind === "pnr" ? "PNR conciliado" : "Conferência antiga (sem confirmação)"}</div>
+                  <div className="font-semibold">{i.file_name} · {i.kind === "soc" ? "SOC confirmado" : i.kind === "pnr" ? "PNR (arquivo histórico)" : "Conferência antiga (sem confirmação)"}</div>
                   <div className="font-mono text-xs text-muted-foreground">{fmtDate(i.created_at)} · {i.total_rows} linhas · {Object.entries(s).map(([k, n]) => `${IMPORT_LABELS[k] ?? k}: ${n}`).join(" · ")}</div>
                 </div>
                 <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => downloadOriginal(i.id, i.file_name)}>Arquivo original</Button><Button size="sm" variant="outline" onClick={() => downloadImport(i.id, i.created_at.slice(0, 10))}>Baixar relatório</Button></div>

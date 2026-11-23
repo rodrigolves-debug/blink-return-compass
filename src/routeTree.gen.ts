@@ -18,7 +18,6 @@ import { Route as AuthenticatedDevolucoesRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEnvioRouteImport } from './routes/_authenticated/envio'
 import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
-import { Route as AuthenticatedPnrRouteImport } from './routes/_authenticated/pnr'
 import { Route as AuthenticatedPudoRouteImport } from './routes/_authenticated/pudo'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 
@@ -67,11 +66,6 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedPnrRoute = AuthenticatedPnrRouteImport.update({
-  id: '/pnr',
-  path: '/pnr',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedPudoRoute = AuthenticatedPudoRouteImport.update({
   id: '/pudo',
   path: '/pudo',
@@ -92,7 +86,6 @@ export interface FileRoutesByFullPath {
   '/envio': typeof AuthenticatedEnvioRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
-  '/pnr': typeof AuthenticatedPnrRoute
   '/pudo': typeof AuthenticatedPudoRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
 }
@@ -105,7 +98,6 @@ export interface FileRoutesByTo {
   '/envio': typeof AuthenticatedEnvioRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
-  '/pnr': typeof AuthenticatedPnrRoute
   '/pudo': typeof AuthenticatedPudoRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
 }
@@ -120,7 +112,6 @@ export interface FileRoutesById {
   '/_authenticated/envio': typeof AuthenticatedEnvioRoute
   '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
-  '/_authenticated/pnr': typeof AuthenticatedPnrRoute
   '/_authenticated/pudo': typeof AuthenticatedPudoRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
 }
@@ -135,7 +126,6 @@ export interface FileRouteTypes {
     | '/envio'
     | '/historico'
     | '/painel'
-    | '/pnr'
     | '/pudo'
     | '/relatorios'
   fileRoutesByTo: FileRoutesByTo
@@ -148,7 +138,6 @@ export interface FileRouteTypes {
     | '/envio'
     | '/historico'
     | '/painel'
-    | '/pnr'
     | '/pudo'
     | '/relatorios'
   id:
@@ -162,7 +151,6 @@ export interface FileRouteTypes {
     | '/_authenticated/envio'
     | '/_authenticated/historico'
     | '/_authenticated/painel'
-    | '/_authenticated/pnr'
     | '/_authenticated/pudo'
     | '/_authenticated/relatorios'
   fileRoutesById: FileRoutesById
@@ -239,13 +227,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/pnr': {
-      id: '/_authenticated/pnr'
-      path: '/pnr'
-      fullPath: '/pnr'
-      preLoaderRoute: typeof AuthenticatedPnrRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/pudo': {
       id: '/_authenticated/pudo'
       path: '/pudo'
@@ -269,7 +250,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEnvioRoute: typeof AuthenticatedEnvioRoute
   AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
-  AuthenticatedPnrRoute: typeof AuthenticatedPnrRoute
   AuthenticatedPudoRoute: typeof AuthenticatedPudoRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
 }
@@ -280,7 +260,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEnvioRoute: AuthenticatedEnvioRoute,
   AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
-  AuthenticatedPnrRoute: AuthenticatedPnrRoute,
   AuthenticatedPudoRoute: AuthenticatedPudoRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
 }

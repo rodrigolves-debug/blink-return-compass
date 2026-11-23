@@ -218,6 +218,39 @@ export type Database = {
           },
         ]
       }
+      receiving_scans: {
+        Row: {
+          carrier: Database["public"]["Enums"]["carrier"]
+          city: string
+          code: string
+          id: string
+          scanned_at: string
+          scanned_by: string
+          scanned_by_email: string
+          scanner_id: string
+        }
+        Insert: {
+          carrier: Database["public"]["Enums"]["carrier"]
+          city: string
+          code: string
+          id?: string
+          scanned_at?: string
+          scanned_by?: string
+          scanned_by_email?: string
+          scanner_id: string
+        }
+        Update: {
+          carrier?: Database["public"]["Enums"]["carrier"]
+          city?: string
+          code?: string
+          id?: string
+          scanned_at?: string
+          scanned_by?: string
+          scanned_by_email?: string
+          scanner_id?: string
+        }
+        Relationships: []
+      }
       return_batches: {
         Row: {
           carrier: Database["public"]["Enums"]["carrier"]

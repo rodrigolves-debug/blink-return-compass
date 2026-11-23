@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { reportsQueryOptions } from "@/lib/reports.data";
 import { AGE_BANDS, PERIODS, ageBand, ageDays, buildReport, confirmedSoc, normalizeReportFilters, receivedDate, reportSheets } from "@/lib/reports";
 import { CARRIERS, CATEGORIES, exportXlsx, fmtDate } from "@/lib/returns";
+import { ReceivingReport } from "@/components/app/ReceivingReport";
 
 type Search = { period?: string; carrier?: string; category?: string; age?: string; q?: string; scope?: string; page?: number };
 export const Route = createFileRoute("/_authenticated/relatorios")({
@@ -175,6 +176,7 @@ function ReportsPage() {
       </TableBody></Table>}
       <div className="mt-4 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Página {page} de {pageCount}</span><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => update({ page: page - 1 })}><ArrowLeft /></Button><Button variant="outline" size="icon" aria-label="Próxima página" disabled={page >= pageCount} onClick={() => update({ page: page + 1 })}><ArrowRight /></Button></div></div>
     </section>
+    <ReceivingReport />
   </Shell>;
 }
 

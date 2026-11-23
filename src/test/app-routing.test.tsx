@@ -20,4 +20,10 @@ describe("App routing", () => {
     expect(matches.map((match) => match.routeId)).toContain("/_authenticated");
     expect(matches.at(-1)?.routeId).toBe("/_authenticated/relatorios");
   });
+  it("keeps /recebimento inside the authenticated subtree", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/recebimento");
+    expect(matches.map((match) => match.routeId)).toContain("/_authenticated");
+    expect(matches.at(-1)?.routeId).toBe("/_authenticated/recebimento");
+  });
 });

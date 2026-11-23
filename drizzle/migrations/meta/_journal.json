@@ -50,6 +50,20 @@
       "when": 1795366634899,
       "tag": "0006_allow_audited_unconfirmed_soc_correction",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795437431145,
+      "tag": "0007_independent_receiving_scans",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795437777458,
+      "tag": "0008_restrict_receiving_grants",
+      "breakpoints": true
     }
   ]
 }

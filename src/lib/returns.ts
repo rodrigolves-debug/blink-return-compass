@@ -8,7 +8,7 @@ export type Stage = "na_base" | "enviado_soc" | "conferencia_legado";
 export const CARRIERS: { id: Carrier; name: string; codeLabel: string; hint: string }[] = [
   { id: "shopee", name: "Shopee", codeLabel: "BR", hint: "Ex.: BR262880476196E" },
   { id: "imile", name: "iMile", codeLabel: "AWB", hint: "Número AWB da etiqueta" },
-  { id: "total_express", name: "Total Express", codeLabel: "Código", hint: "Código da etiqueta" },
+  { id: "total_express", name: "Total Express", codeLabel: "AWB", hint: "Ex.: INTT102227394TX" },
 ];
 
 export const CATEGORIES: { id: Category; name: string; desc: string }[] = [
@@ -67,6 +67,7 @@ export type PackageRow = {
   district: string | null;
   weight_kg: number | null;
   notes: string | null;
+  caf?: string | null;
   created_at: string;
   created_by_email: string | null;
   received_at: string | null;
@@ -78,7 +79,7 @@ export type PackageRow = {
 };
 
 export const PKG_COLS =
-  "id,code,carrier,category,stage,district,weight_kg,notes,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id,confirmed_import_id";
+  "id,code,carrier,category,stage,district,weight_kg,notes,caf,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id,confirmed_import_id";
 
 const ORDER: Category[] = ["pudo", "devolucao", "duplicado", "avaria"];
 
@@ -94,6 +95,11 @@ export function sheetRows(pkgs: Pick<PackageRow, "code" | "category" | "district
       "Weight(kg)": p.weight_kg ?? "",
       "Journey Type": journeyType(p.category),
     }));
+}
+
+/** Total Express sheet model: AWB, CAF, OBSERVAÇÃO. */
+export function totalSheetRows(pkgs: Pick<PackageRow, "code" | "caf" | "notes" | "created_at">[]) {
+  return [...pkgs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => ({ AWB: p.code, CAF: p.caf ?? "", "OBSERVAÇÃO": p.notes ?? "" }));
 }
 
 export function fmtDate(iso: string) {
@@ -223,6 +229,7 @@ export function pnrConfirmed(code: string, carrier: Carrier, pkgs: PackageRow[])
 /** Generation has no database dependency and never mutates package objects. */
 export function generateSheet(pkgs: PackageRow[], download = exportXlsx, filename = "folha-soc.xlsx") {
   const base = pkgs.filter((p) => p.stage === "na_base");
-  download(filename, [{ name: "Folha SOC", rows: sheetRows(base) }]);
+  const total = base.length > 0 && base.every((p) => p.carrier === "total_express");
+  download(filename, [total ? { name: "Folha Total Express", rows: totalSheetRows(base) } : { name: "Folha SOC", rows: sheetRows(base) }]);
   return base.length;
 }

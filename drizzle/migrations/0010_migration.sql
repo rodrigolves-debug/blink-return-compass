@@ -1,0 +1,1 @@
+ALTER TABLE public.packages ADD COLUMN IF NOT EXISTS caf text CHECK (caf IS NULL OR char_length(caf) <= 40);

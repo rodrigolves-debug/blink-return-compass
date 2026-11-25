@@ -45,6 +45,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           batch_id: string | null
+          caf: string | null
           carrier: Database["public"]["Enums"]["carrier"]
           category: Database["public"]["Enums"]["pkg_category"]
           code: string
@@ -70,6 +71,7 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           batch_id?: string | null
+          caf?: string | null
           carrier: Database["public"]["Enums"]["carrier"]
           category: Database["public"]["Enums"]["pkg_category"]
           code: string
@@ -95,6 +97,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           batch_id?: string | null
+          caf?: string | null
           carrier?: Database["public"]["Enums"]["carrier"]
           category?: Database["public"]["Enums"]["pkg_category"]
           code?: string

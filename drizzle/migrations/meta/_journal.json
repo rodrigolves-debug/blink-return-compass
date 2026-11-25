@@ -71,6 +71,13 @@
       "when": 1795438191750,
       "tag": "0009_archive_test_receiving_without_erasing_history",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795605724818,
+      "tag": "0010_migration",
+      "breakpoints": true
     }
   ]
 }

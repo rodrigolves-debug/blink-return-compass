@@ -126,3 +126,10 @@ describe("arquivos de importação", () => {
     expect(linesFromGrid([["Código"], ["BR1"]], "pnr").lines[0]?.code).toBe("BR1");
   });
 });
+
+describe("folha Total Express", () => {
+  it("usa colunas AWB, CAF e OBSERVAÇÃO", async () => {
+    const { totalSheetRows } = await import("./returns");
+    expect(totalSheetRows([{ code: "INTT102227394TX", caf: "24458800", notes: null, created_at: "2026-11-25T10:00:00Z" }])).toEqual([{ AWB: "INTT102227394TX", CAF: "24458800", "OBSERVAÇÃO": "" }]);
+  });
+});

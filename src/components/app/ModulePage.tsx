@@ -48,6 +48,8 @@ function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: C
   const [district, setDistrict] = useState("");
   const [weight, setWeight] = useState("");
   const [notes, setNotes] = useState("");
+  const [caf, setCaf] = useState("");
+  const isTotal = carrier === "total_express";
   const [last, setLast] = useState<{ code: string; cat: Category; at: number }[]>([]);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); }, [category]);
@@ -59,12 +61,13 @@ function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: C
         code: c, carrier, category, stage: "na_base", received_at: new Date().toISOString(), received_by_email: email,
         district: district.trim().slice(0, 80) || null, weight_kg: w !== null && Number.isFinite(w) ? w : null,
         notes: notes.trim().slice(0, 300) || null, created_by_email: email,
+        caf: isTotal ? caf.trim().slice(0, 40) || null : null,
       });
       if (error) throw error;
     },
     onSuccess: (_, c) => {
       setLast((l) => [{ code: c, cat: category, at: Date.now() }, ...l].slice(0, 6));
-      setCode(""); setNotes("");
+      setCode(""); setNotes(""); setCaf("");
       toast.success(`${c} recebido na base`);
       qc.invalidateQueries();
     },
@@ -110,7 +113,8 @@ function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: C
             </div>
             <Button type="submit" className="h-14 px-4 sm:px-8" disabled={add.isPending || !code.trim()}>Salvar</Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className={`grid gap-2 ${isTotal ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {isTotal && <Input aria-label="CAF" value={caf} onChange={(e) => setCaf(e.target.value)} placeholder="CAF (ex.: 24512741)" inputMode="numeric" className="font-mono" />}
             <Input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="Cidade (opcional, fica fixa)" />
             <Input value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="Peso kg (opcional)" inputMode="decimal" />
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Observação" />

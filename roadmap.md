@@ -15,3 +15,7 @@
 - [x] Aumentar o volume e a duração do som de recebimento e validar os testes.
 - [x] Zerar todas as listas operacionais de teste por arquivamento, preservando histórico; banco e telas verificados com zero ativos, histórico consultável.
 - [x] Conferir a exclusão de testes em todos os fluxos e atualizar telas de Recebimento abertas após arquivamento administrativo; teste de evento sem novas gravações.
+- [x] Integrar importação e revisão de CAFs à Total Express em Recebimento, sem escrever em packages.
+- [x] Implementar conferência atômica de AWB por viagem, alertas, finalização e exportação completa.
+- [x] Testar regras CAF e verificar Recebimento no desktop/celular; foto real extraída apenas para prévia, sem publicar nem inserir dados de teste.
+- [ ] Validar confirmação, bipagem real de CAF, finalização e exportação operacional entre dispositivos; aguarda CAFs completas revisadas e operação real, sem criar dados de teste.

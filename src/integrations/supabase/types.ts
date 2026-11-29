@@ -221,6 +221,78 @@ export type Database = {
           },
         ]
       }
+      receiving_caf_matches: {
+        Row: {
+          code: string
+          id: string
+          scan_id: string
+          trip_id: string
+        }
+        Insert: {
+          code: string
+          id?: string
+          scan_id: string
+          trip_id: string
+        }
+        Update: {
+          code?: string
+          id?: string
+          scan_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receiving_caf_matches_scan_id_fkey"
+            columns: ["scan_id"]
+            isOneToOne: true
+            referencedRelation: "receiving_scans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receiving_caf_matches_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "receiving_caf_trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      receiving_caf_trips: {
+        Row: {
+          created_at: string
+          created_by: string
+          finalized_at: string | null
+          finalized_by: string | null
+          id: string
+          manifest: Json
+          name: string
+          originals: Json
+          sources: Json
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          manifest: Json
+          name: string
+          originals: Json
+          sources: Json
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          finalized_at?: string | null
+          finalized_by?: string | null
+          id?: string
+          manifest?: Json
+          name?: string
+          originals?: Json
+          sources?: Json
+        }
+        Relationships: []
+      }
       receiving_scans: {
         Row: {
           archive_reason: string | null
@@ -420,7 +492,27 @@ export type Database = {
         }
         Returns: Json
       }
+      create_receiving_caf_trip: {
+        Args: {
+          p_id: string
+          p_manifest: Json
+          p_name: string
+          p_originals: Json
+          p_sources: Json
+        }
+        Returns: string
+      }
+      finalize_receiving_caf: { Args: { p_trip: string }; Returns: string }
       is_team_member: { Args: { _uid: string }; Returns: boolean }
+      scan_receiving_caf: {
+        Args: {
+          p_city: string
+          p_code: string
+          p_scanner: string
+          p_trip: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       carrier: "shopee" | "imile" | "total_express"

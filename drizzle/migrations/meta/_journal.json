@@ -78,6 +78,34 @@
       "when": 1795605724818,
       "tag": "0010_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795967757940,
+      "tag": "0011_total_caf_receiving_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795967960939,
+      "tag": "0012_private_caf_trip_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795968014923,
+      "tag": "0013_validate_caf_source_completeness",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795968059247,
+      "tag": "0014_ordered_caf_manifest_validation",
+      "breakpoints": true
     }
   ]
 }

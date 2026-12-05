@@ -1,21 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { cafDocumentSchema, cafManifest, validateCafSources } from "./caf";
+import { cafDocumentSchema, cafManifest, parseCafRows, validateCafSources } from "./caf";
 
 const fileSchema = z.object({ filename: z.string().min(1).max(200).regex(/\.(jpe?g|png|webp|pdf|xlsx|xls|csv)$/i), base64: z.string().min(1).max(10_700_000).regex(/^[A-Za-z0-9+/]*={0,2}$/) });
 export const extractCaf = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(fileSchema).handler(async ({ data, context }) => {
   const { data: member, error } = await context.supabase.rpc("is_team_member", { _uid: context.userId });
   if (error || !member) throw new Error("Acesso restrito à equipe.");
-  const { generateResponse } = await import("@lovable.dev/ai-gateway");
   const ext = data.filename.split(".").pop()?.toLowerCase();
-  let text = "";
   if (["xlsx", "xls", "csv"].includes(ext ?? "")) {
     const XLSX = await import("xlsx");
     const book = XLSX.read(Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0)), { type: "array" });
-    text = book.SheetNames.map((n) => { const sheet = book.Sheets[n]; return sheet ? `${n}\n${XLSX.utils.sheet_to_csv(sheet)}` : ""; }).join("\n");
-    if (text.length > 500000) throw new Error("Divida a planilha em arquivos menores.");
+    const rows = book.SheetNames.flatMap((n) => { const sheet = book.Sheets[n]; return sheet ? XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" }) : []; });
+    return cafDocumentSchema.parse({ sources: parseCafRows(data.filename, rows) });
   }
+  const { generateResponse } = await import("@lovable.dev/ai-gateway");
+  const text = "";
   const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
   const itemFields = ["awb", "caf", "city", "recipient", "address", "weight", "shipper", "type", "service", "route", "invoice", "postcode", "observation"];
   const pairs = { type: "array", items: { type: "object", properties: { field: { type: "string" }, value: { type: "string" } }, required: ["field", "value"], additionalProperties: false } };

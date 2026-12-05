@@ -42,3 +42,28 @@ export function cafSheets(name: string, sources: readonly CafSource[], matches: 
     { name: "CAFs e cabeçalhos", rows: sources.map((s) => ({ CAF: s.caf, Cidade: s.city, Arquivo: s.filename, Página: s.page, "Total de páginas": s.pages, "Total da CAF": s.total, "AWBs nesta página": s.items.length, Cabeçalho: s.header.map((h) => `${h.field}: ${h.value}`).join(" | "), Alertas: s.warnings.join(" | ") })) },
   ];
 }
+const strip = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const cafColumns: Record<string, string[]> = { awb: ["awb"], caf: ["caf", "numero caf", "n caf"], city: ["cidade", "municipio", "destino"], recipient: ["destinatario", "nome", "recebedor"], address: ["endereco", "logradouro"], weight: ["peso"], shipper: ["embarcador", "remetente", "cliente"], type: ["tipo"], service: ["servico"], route: ["rota"], invoice: ["nf", "nota fiscal", "nfe", "nota"], postcode: ["cep"], observation: ["observacao", "obs"] };
+/** Lê CAFs de uma planilha sem IA: uma source por CAF; cidade reconhecida pela lista Total. */
+export function parseCafRows(filename: string, rows: readonly (readonly unknown[])[]): CafSource[] {
+  const text = rows.map((r) => r.map((c) => String(c ?? "").trim()));
+  const head = text.findIndex((r) => r.some((c) => strip(c) === "awb"));
+  if (head < 0) throw new Error("Coluna AWB não encontrada na planilha.");
+  const cols = text[head]!.map(strip);
+  const index = Object.fromEntries(Object.entries(cafColumns).map(([k, names]) => [k, cols.findIndex((c) => names.includes(c))]));
+  const cities = citiesFor("total_express");
+  const groups = new Map<string, CafSource>();
+  for (const r of text.slice(head + 1)) {
+    const get = (k: string) => (index[k]! >= 0 ? r[index[k]!] ?? "" : "");
+    const awb = normalizeCode(get("awb")); if (!awb) continue;
+    const caf = get("caf"); const rawCity = get("city");
+    const city = cities.find((c) => strip(c) === strip(rawCity)) ?? "";
+    const key = `${caf}|${city}`;
+    let src = groups.get(key);
+    if (!src) { src = { filename, caf, city, page: 1, pages: 1, total: 0, header: [], warnings: [...(!caf ? ["Informe o número da CAF."] : []), ...(!city ? [`Revise a cidade${rawCity ? ` (${rawCity})` : ""}.`] : [])], items: [] }; groups.set(key, src); }
+    const extra = cols.flatMap((c, i) => !Object.values(index).includes(i) && c && r[i] ? [{ field: text[head]![i]!, value: r[i]! }] : []);
+    src.items.push({ awb, caf, city, recipient: get("recipient"), address: get("address"), weight: get("weight"), shipper: get("shipper"), type: get("type"), service: get("service"), route: get("route"), invoice: get("invoice"), postcode: get("postcode"), observation: get("observation"), extra });
+  }
+  if (!groups.size) throw new Error("Nenhum AWB encontrado na planilha.");
+  return [...groups.values()];
+}

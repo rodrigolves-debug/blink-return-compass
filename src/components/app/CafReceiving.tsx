@@ -9,10 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { cafDetailQuery, cafTripsQuery } from "@/lib/caf.data";
+import { cafDetailQuery, cafLinkQuery, cafTripsQuery } from "@/lib/caf.data";
 import { extractCaf, confirmCaf } from "@/lib/caf.functions";
-import { cafSheets, validateCafSources, type CafSource } from "@/lib/caf";
-import { citiesFor } from "@/lib/receiving";
+import { NO_CAF, cafDescription, cafSheets, validateCafSources, type CafSource } from "@/lib/caf";
+import { bahiaTime, citiesFor } from "@/lib/receiving";
 import { exportXlsx } from "@/lib/returns";
 
 export function CafReceiving({ tripId, onTrip }: { tripId: string; onTrip: (id: string) => void }) {
@@ -118,4 +118,16 @@ export function CafReceiving({ tripId, onTrip }: { tripId: string; onTrip: (id: 
     </DialogContent></Dialog>
     <Dialog open={showManifest} onOpenChange={setShowManifest}><DialogContent aria-describedby={undefined} className="max-w-5xl"><DialogHeader><DialogTitle>{trip?.name} · CAFs</DialogTitle></DialogHeader><div className="max-h-[70dvh] overflow-auto"><table className="w-full min-w-[850px] text-xs"><thead className="sticky top-0 bg-muted"><tr>{["CAF", "Cidade", "AWB", "Situação", "Destinatário", "Endereço", "Peso"].map((h) => <th key={h} className="border p-2 text-left">{h}</th>)}</tr></thead><tbody>{trip?.sources.flatMap((s) => s.items.map((r) => <tr key={r.awb}>{[s.caf, s.city, r.awb, trip.matches.some((m) => m.code === r.awb) ? "Recebido" : "Pendente", r.recipient, r.address, r.weight].map((v, i) => <td key={i} className="border p-2">{v}</td>)}</tr>))}</tbody></table></div></DialogContent></Dialog>
   </section>;
+}
+/** Dados confirmados na CAF para uma AWB Total, com recebimento real da base. Nunca inventa dados. */
+export function CafAwbCard({ awb, fallbackReceivedAt }: { awb: string; fallbackReceivedAt?: string | null }) {
+  const q = useQuery(cafLinkQuery(awb.trim().toUpperCase()));
+  if (!awb.trim()) return null;
+  if (q.isPending) return <p className="text-xs text-muted-foreground">Buscando dados CAF de {awb}…</p>;
+  if (q.isError) return <p role="alert" className="text-xs text-destructive">Não foi possível consultar os dados CAF de {awb}.</p>;
+  const l = q.data;
+  if (!l) return <p role="status" className="rounded-md border border-warning bg-warning/10 p-2 text-xs"><b>{NO_CAF}</b> · {awb} não está em nenhuma CAF confirmada.{fallbackReceivedAt ? ` Recebido em ${bahiaTime(fallbackReceivedAt, true)}.` : ""}</p>;
+  const at = l.received_at ?? fallbackReceivedAt;
+  const fields: [string, string][] = [["CAF", l.caf ?? ""], ["AWB", l.awb], ["Recebido em", at ? bahiaTime(at, true) : "Não recebido na base"], ["Produto/Descrição", cafDescription(l) || "Não informado na CAF"], ["Peso", l.weight || "—"], ["Destinatário", l.recipient || "—"], ["Endereço", l.address || "—"], ["Cidade", l.city || "—"]];
+  return <dl aria-label={`Dados CAF ${l.awb}`} className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border bg-card p-2 text-xs sm:grid-cols-4">{fields.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-muted-foreground">{k}</dt><dd className="truncate font-medium" title={v}>{v}</dd></div>)}</dl>;
 }

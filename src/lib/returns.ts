@@ -98,8 +98,8 @@ export function sheetRows(pkgs: Pick<PackageRow, "code" | "category" | "district
 }
 
 /** Total Express sheet model: AWB, CAF, OBSERVAÇÃO. */
-export function totalSheetRows(pkgs: Pick<PackageRow, "code" | "caf" | "notes" | "created_at">[]) {
-  return [...pkgs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => ({ AWB: p.code, CAF: p.caf ?? "", "OBSERVAÇÃO": p.notes ?? "" }));
+export function totalSheetRows<P extends Pick<PackageRow, "code" | "caf" | "notes" | "created_at"> & { received_at?: string | null }>(pkgs: P[], cafColumns?: (p: P) => Record<string, string>) {
+  return [...pkgs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => cafColumns ? { AWB: p.code, ...cafColumns(p), "OBSERVAÇÃO": p.notes ?? "" } : { AWB: p.code, CAF: p.caf ?? "", "OBSERVAÇÃO": p.notes ?? "" });
 }
 
 export function fmtDate(iso: string) {
@@ -227,9 +227,9 @@ export function pnrConfirmed(code: string, carrier: Carrier, pkgs: PackageRow[])
 }
 
 /** Generation has no database dependency and never mutates package objects. */
-export function generateSheet(pkgs: PackageRow[], download = exportXlsx, filename = "folha-soc.xlsx") {
+export function generateSheet(pkgs: PackageRow[], download = exportXlsx, filename = "folha-soc.xlsx", cafColumns?: (p: PackageRow) => Record<string, string>) {
   const base = pkgs.filter((p) => p.stage === "na_base");
   const total = base.length > 0 && base.every((p) => p.carrier === "total_express");
-  download(filename, [total ? { name: "Folha Total Express", rows: totalSheetRows(base) } : { name: "Folha SOC", rows: sheetRows(base) }]);
+  download(filename, [total ? { name: "Folha Total Express", rows: totalSheetRows(base, cafColumns) } : { name: "Folha SOC", rows: sheetRows(base) }]);
   return base.length;
 }

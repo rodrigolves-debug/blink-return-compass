@@ -1,7 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { cafDocumentSchema, cafFeedback, type CafMatch } from "./caf";
+import { cafDocumentSchema, cafFeedback, cafLinkSchema, type CafLink, type CafMatch } from "./caf";
+import { normalizeCode } from "./returns";
 
 export const cafTripsQuery = queryOptions({ queryKey: ["receiving", "caf-trips"], staleTime: 30000, queryFn: async () => {
   const rows = [];
@@ -33,4 +34,14 @@ export async function scanCaf(trip: string, code: string, city: string, scanner:
 export async function submitCaf(trip: string, code: string, city: string, scanner: string, feedback: (success: boolean) => void, persist = scanCaf) {
   try { const result = await persist(trip, code, city, scanner); feedback(cafFeedback(result.status).success); return result; }
   catch (error) { feedback(false); throw error; }
+}export async function fetchCafLinks(codes: readonly string[]): Promise<Map<string, CafLink>> {
+  const unique = [...new Set(codes.map(normalizeCode).filter(Boolean))];
+  const out = new Map<string, CafLink>();
+  for (let i = 0; i < unique.length; i += 1000) {
+    const { data, error } = await supabase.rpc("caf_awb_details", { p_codes: unique.slice(i, i + 1000) });
+    if (error) throw error;
+    for (const l of z.array(cafLinkSchema).parse(data ?? [])) out.set(l.awb, l);
+  }
+  return out;
 }
+export const cafLinkQuery = (code: string) => queryOptions({ queryKey: ["receiving", "caf-link", code], enabled: !!code, staleTime: 30000, queryFn: async () => (await fetchCafLinks([code])).get(normalizeCode(code)) ?? null });

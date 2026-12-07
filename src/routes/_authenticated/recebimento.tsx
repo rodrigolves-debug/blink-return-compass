@@ -13,7 +13,7 @@ import { bahiaDay, bahiaTime, carrierName, citiesFor, RECEIVING_PERIODS, receivi
 import { fetchReceiving, receivingQuery, submitReceiving } from "@/lib/receiving.data";
 import { useReceivingLive } from "@/hooks/use-receiving-live";
 import { useReceivingSound } from "@/hooks/use-receiving-sound";
-import { CafReceiving } from "@/components/app/CafReceiving";
+import { CafAwbCard, CafReceiving } from "@/components/app/CafReceiving";
 import { cafDetailQuery, submitCaf } from "@/lib/caf.data";
 import { cafFeedback, isCafAwb } from "@/lib/caf";
 
@@ -42,6 +42,7 @@ function ReceivingPage() {
   const [filters, setFilters] = useState<Filters>(() => ({ carrier: "all", city: "all", period: "today", day: bahiaDay(new Date()) }));
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
+  const [cafAwb, setCafAwb] = useState("");
   useEffect(() => { const t = setTimeout(() => setTerm(search), 300); return () => clearTimeout(t); }, [search]);
   const query = useQuery({ ...receivingQuery({ ...filters, search: term }), placeholderData: (prev) => prev });
   useEffect(() => {
@@ -68,6 +69,7 @@ function ReceivingPage() {
       if (carrier === "total_express") {
         const result = await submitCaf(tripId, code, city, scanner.current, sound.play);
         const feedback = cafFeedback(result.status);
+        if (result.status !== "invalid") setCafAwb(result.scan?.code ?? code.trim().toUpperCase());
         if (result.status === "success") {
           setCode(""); setNotice({ error: false, message: `${result.scan?.code ?? code} conferido e recebido em ${city}.` });
           void qc.invalidateQueries({ queryKey: ["receiving"] });
@@ -113,6 +115,7 @@ function ReceivingPage() {
         </fieldset>
         <Button type="button" variant="ghost" onClick={sound.toggle} aria-pressed={sound.enabled}>{sound.enabled ? <Volume2 /> : <VolumeX />}{sound.enabled ? sound.ready ? "Som ligado" : "Ativar som" : "Som desligado"}</Button>
       </form>
+      {carrier === "total_express" && cafAwb && <CafAwbCard awb={cafAwb} />}
       <div className="min-h-5 text-xs" aria-live="polite">
         {saving ? <p role="status" className="text-muted-foreground">Salvando… aguardando confirmação.</p> : notice ? <p role={notice.error || notice.warning ? "alert" : "status"} className={`break-words ${notice.error ? "text-destructive" : notice.warning ? "text-warning" : "text-primary"}`}>{notice.message}</p> : null}
       </div>

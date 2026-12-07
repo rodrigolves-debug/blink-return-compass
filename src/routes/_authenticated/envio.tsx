@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CAT_DOT, Shell, headMeta } from "@/components/app/Shell";
 import { fetchPackages } from "@/lib/data";
+import { fetchCafLinks } from "@/lib/caf.data";
+import { cafColumnsFor } from "@/lib/caf";
 import { CARRIERS, CATEGORIES, generateSheet, fmtDate, journeyType, type Carrier } from "@/lib/returns";
 
 export const Route = createFileRoute("/_authenticated/envio")({
@@ -31,9 +33,17 @@ function Page() {
   const send = useMutation({
     mutationFn: async () => {
       if (!chosen.length) throw new Error("Nenhum pacote na base");
-      return generateSheet(chosen, undefined, `folha-soc-${carrier}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const file = `folha-soc-${carrier}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      if (carrier !== "total_express") return { n: generateSheet(chosen, undefined, file), missing: 0 };
+      const links = await fetchCafLinks(chosen.map((p) => p.code));
+      const n = generateSheet(chosen, undefined, file, (p) => cafColumnsFor(p.code, links, p.caf, p.received_at));
+      return { n, missing: chosen.filter((p) => !links.has(p.code)).length };
     },
-    onSuccess: (n) => { toast.success(`Folha gerada: ${n} pacotes continuam na base`); setConfirm(false); },
+    onSuccess: ({ n, missing }) => {
+      toast.success(`Folha gerada: ${n} pacotes continuam na base`);
+      if (missing) toast.warning(`${missing} AWB${missing > 1 ? "s" : ""} sem dados CAF — marcadas como "Sem dados CAF" na folha.`);
+      setConfirm(false);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 

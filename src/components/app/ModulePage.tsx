@@ -10,6 +10,7 @@ import {
   type Carrier, type Category, type PackageRow, type Stage,
 } from "@/lib/returns";
 import { CAT_DOT, Stat } from "./Shell";
+import { CafAwbCard } from "./CafReceiving";
 
 export function ModulePage({ module, categories, email }: { module: string; categories: Category[]; email: string }) {
   const [carrier, setCarrier] = useState<Carrier>("shopee");
@@ -120,6 +121,7 @@ function Scanner({ carrier, cats, email, existing }: { carrier: Carrier; cats: C
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Observação" />
           </div>
         </form>
+        {isTotal && last[0] && <div className="mt-3"><CafAwbCard awb={last[0].code} /></div>}
       </div>
       <aside className="rounded-md bg-muted p-4">
         <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Últimos recebidos</div>

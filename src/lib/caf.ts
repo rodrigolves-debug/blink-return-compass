@@ -2,7 +2,7 @@ import { z } from "zod";
 import { citiesFor, bahiaTime } from "./receiving";
 import { normalizeCode } from "./returns";
 
-export const cafItemSchema = z.object({ awb: z.string().max(60), caf: z.string().max(80), city: z.string().max(80), recipient: z.string().max(300), address: z.string().max(1000), weight: z.string().max(60), shipper: z.string().max(300), type: z.string().max(100), service: z.string().max(100), route: z.string().max(100), invoice: z.string().max(100), postcode: z.string().max(100), observation: z.string().max(2000), extra: z.array(z.object({ field: z.string().max(100), value: z.string().max(1000) })).max(100) });
+export const cafItemSchema = z.object({ awb: z.string().max(60), caf: z.string().max(80), city: z.string().max(80), recipient: z.string().max(300), address: z.string().max(1000), weight: z.string().max(60), shipper: z.string().max(300), type: z.string().max(100), service: z.string().max(100), route: z.string().max(100), invoice: z.string().max(100), postcode: z.string().max(100), observation: z.string().max(2000), description: z.string().max(500).default(""), extra: z.array(z.object({ field: z.string().max(100), value: z.string().max(1000) })).max(100) });
 export const cafSourceSchema = z.object({ filename: z.string().max(200), caf: z.string().max(80), city: z.string().max(80), page: z.number().int().min(1), pages: z.number().int().min(1).max(500), total: z.number().int().min(0), header: z.array(z.object({ field: z.string().max(100), value: z.string().max(1000) })).max(100), warnings: z.array(z.string().max(500)).max(100), items: z.array(cafItemSchema).max(10000) });
 export type CafItem = z.infer<typeof cafItemSchema>;
 export type CafSource = z.infer<typeof cafSourceSchema>;
@@ -43,7 +43,7 @@ export function cafSheets(name: string, sources: readonly CafSource[], matches: 
   ];
 }
 const strip = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-const cafColumns: Record<string, string[]> = { awb: ["awb"], caf: ["caf", "numero caf", "n caf"], city: ["cidade", "municipio", "destino"], recipient: ["destinatario", "nome", "recebedor"], address: ["endereco", "logradouro"], weight: ["peso"], shipper: ["embarcador", "remetente", "cliente"], type: ["tipo"], service: ["servico"], route: ["rota"], invoice: ["nf", "nota fiscal", "nfe", "nota"], postcode: ["cep"], observation: ["observacao", "obs"] };
+const cafColumns: Record<string, string[]> = { awb: ["awb"], caf: ["caf", "numero caf", "n caf"], city: ["cidade", "municipio", "destino"], recipient: ["destinatario", "nome", "recebedor"], address: ["endereco", "logradouro"], weight: ["peso"], shipper: ["embarcador", "remetente", "cliente"], type: ["tipo"], service: ["servico"], route: ["rota"], invoice: ["nf", "nota fiscal", "nfe", "nota"], postcode: ["cep"], observation: ["observacao", "obs"], description: ["descricao", "produto", "conteudo", "descricao do produto", "mercadoria"] };
 /** Lê CAFs de uma planilha sem IA: uma source por CAF; cidade reconhecida pela lista Total. */
 export function parseCafRows(filename: string, rows: readonly (readonly unknown[])[]): CafSource[] {
   const text = rows.map((r) => r.map((c) => String(c ?? "").trim()));
@@ -62,8 +62,25 @@ export function parseCafRows(filename: string, rows: readonly (readonly unknown[
     let src = groups.get(key);
     if (!src) { src = { filename, caf, city, page: 1, pages: 1, total: 0, header: [], warnings: [...(!caf ? ["Informe o número da CAF."] : []), ...(!city ? [`Revise a cidade${rawCity ? ` (${rawCity})` : ""}.`] : [])], items: [] }; groups.set(key, src); }
     const extra = cols.flatMap((c, i) => !Object.values(index).includes(i) && c && r[i] ? [{ field: text[head]![i]!, value: r[i]! }] : []);
-    src.items.push({ awb, caf, city, recipient: get("recipient"), address: get("address"), weight: get("weight"), shipper: get("shipper"), type: get("type"), service: get("service"), route: get("route"), invoice: get("invoice"), postcode: get("postcode"), observation: get("observation"), extra });
+    src.items.push({ awb, caf, city, recipient: get("recipient"), address: get("address"), weight: get("weight"), shipper: get("shipper"), type: get("type"), service: get("service"), route: get("route"), invoice: get("invoice"), postcode: get("postcode"), observation: get("observation"), description: get("description"), extra });
   }
   if (!groups.size) throw new Error("Nenhum AWB encontrado na planilha.");
   return [...groups.values()];
+}
+
+export const NO_CAF = "Sem dados CAF";
+export const cafLinkSchema = z.object({ awb: z.string(), caf: z.string().nullish(), city: z.string().nullish(), recipient: z.string().nullish(), address: z.string().nullish(), weight: z.string().nullish(), description: z.string().nullish(), type: z.string().nullish(), service: z.string().nullish(), extra: z.array(z.object({ field: z.string(), value: z.string() })).nullish(), trip: z.string().nullish(), received_at: z.string().nullish(), received_by: z.string().nullish() });
+export type CafLink = z.infer<typeof cafLinkSchema>;
+/** Descrição do produto: campo próprio, senão campo extra Produto/Descrição/Conteúdo; nunca inventa. */
+export function cafDescription(l: CafLink) {
+  if (l.description?.trim()) return l.description.trim();
+  const x = l.extra?.find((e) => /^(descricao|produto|conteudo|mercadoria)/.test(strip(e.field)));
+  return x?.value.trim() ?? "";
+}
+/** Colunas CAF da folha Total, com "Sem dados CAF" explícito quando a AWB não tem vínculo. */
+export function cafColumnsFor(awb: string, links: ReadonlyMap<string, CafLink>, manualCaf?: string | null, scannedAt?: string | null) {
+  const l = links.get(normalizeCode(awb));
+  const at = l?.received_at ?? scannedAt ?? null;
+  if (!l) return { CAF: manualCaf?.trim() || NO_CAF, "Recebido em": at ? bahiaTime(at, true) : "", "Produto/Descrição": NO_CAF, Peso: "", Destinatário: "", "Endereço completo": "", Cidade: "", "Dados CAF": NO_CAF };
+  return { CAF: l.caf ?? "", "Recebido em": at ? bahiaTime(at, true) : "Não recebido na base", "Produto/Descrição": cafDescription(l), Peso: l.weight ?? "", Destinatário: l.recipient ?? "", "Endereço completo": l.address ?? "", Cidade: l.city ?? "", "Dados CAF": `Viagem ${l.trip ?? ""}`.trim() };
 }

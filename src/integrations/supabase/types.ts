@@ -21,15 +21,16 @@ export type Database = {
           created_at: string
           id: number
           package_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
           created_at?: string
           id?: number
           package_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
         Update: {
           action?: string
@@ -37,7 +38,7 @@ export type Database = {
           created_at?: string
           id?: number
           package_id?: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -68,6 +69,7 @@ export type Database = {
           updated_at: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           batch_id?: string | null
@@ -151,15 +153,16 @@ export type Database = {
           created_at: string
           id: number
           pnr_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor?: string | null
           created_at?: string
           id?: number
           pnr_id: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
         }
         Update: {
           action?: string
@@ -167,7 +170,7 @@ export type Database = {
           created_at?: string
           id?: number
           pnr_id?: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -185,6 +188,7 @@ export type Database = {
           source_row: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           carrier: Database["public"]["Enums"]["carrier"]
@@ -228,6 +232,7 @@ export type Database = {
           scan_id: string
           trip_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: string
@@ -264,21 +269,22 @@ export type Database = {
           finalized_at: string | null
           finalized_by: string | null
           id: string
-          manifest: Json
+          manifest: NonNullable<Json>
           name: string
-          originals: Json
-          sources: Json
+          originals: NonNullable<Json>
+          sources: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
           finalized_at?: string | null
           finalized_by?: string | null
           id?: string
-          manifest: Json
+          manifest: NonNullable<Json>
           name: string
-          originals: Json
-          sources: Json
+          originals: NonNullable<Json>
+          sources: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -286,10 +292,10 @@ export type Database = {
           finalized_at?: string | null
           finalized_by?: string | null
           id?: string
-          manifest?: Json
+          manifest?: NonNullable<Json>
           name?: string
-          originals?: Json
-          sources?: Json
+          originals?: NonNullable<Json>
+          sources?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -306,6 +312,7 @@ export type Database = {
           scanned_by_email: string
           scanner_id: string
         }
+        ComputedFields: never
         Insert: {
           archive_reason?: string | null
           archived_at?: string | null
@@ -343,6 +350,7 @@ export type Database = {
           label: string
           package_count: number
         }
+        ComputedFields: never
         Insert: {
           carrier: Database["public"]["Enums"]["carrier"]
           created_at?: string
@@ -374,10 +382,11 @@ export type Database = {
           import_id: string
           journey_type: string | null
           package_id: string | null
-          raw: Json
+          raw: NonNullable<Json>
           result: string
           row_number: number
         }
+        ComputedFields: never
         Insert: {
           carrier?: string | null
           code?: string | null
@@ -386,7 +395,7 @@ export type Database = {
           import_id: string
           journey_type?: string | null
           package_id?: string | null
-          raw?: Json
+          raw?: NonNullable<Json>
           result: string
           row_number: number
         }
@@ -398,7 +407,7 @@ export type Database = {
           import_id?: string
           journey_type?: string | null
           package_id?: string | null
-          raw?: Json
+          raw?: NonNullable<Json>
           result?: string
           row_number?: number
         }
@@ -424,9 +433,10 @@ export type Database = {
           id: string
           kind: string
           original_base64: string | null
-          summary: Json
+          summary: NonNullable<Json>
           total_rows: number
         }
+        ComputedFields: never
         Insert: {
           carrier?: Database["public"]["Enums"]["carrier"] | null
           confirmed_at?: string | null
@@ -438,7 +448,7 @@ export type Database = {
           id?: string
           kind?: string
           original_base64?: string | null
-          summary?: Json
+          summary?: NonNullable<Json>
           total_rows?: number
         }
         Update: {
@@ -452,7 +462,7 @@ export type Database = {
           id?: string
           kind?: string
           original_base64?: string | null
-          summary?: Json
+          summary?: NonNullable<Json>
           total_rows?: number
         }
         Relationships: []
@@ -462,6 +472,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -477,6 +488,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      caf_awb_details: { Args: { p_codes: string[] }; Returns: Json }
       can_correct_unconfirmed_soc: {
         Args: { new_row: Json; old_row: Json }
         Returns: boolean

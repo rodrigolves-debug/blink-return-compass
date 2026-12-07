@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cafFeedback, cafManifest, cafSheets, isCafAwb, validateCafSources, type CafSource } from "./caf";
 
-const source = (): CafSource => ({ filename: "caf.jpg", caf: "24635586", city: "Novo Triunfo", page: 1, pages: 1, total: 1, header: [{ field: "Motorista", value: "Alisson" }], warnings: [], items: [{ awb: "AMZC190694232X", caf: "24635586", city: "Novo Triunfo", recipient: "Gislenaldi", address: "Rua da Mangueira, 220", weight: "21,45", shipper: "AMAZON RETAIL", type: "B2C", service: "EXP", route: "ECT-[INC]", invoice: "", postcode: "", observation: "", extra: [] }] });
+const source = (): CafSource => ({ filename: "caf.jpg", caf: "24635586", city: "Novo Triunfo", page: 1, pages: 1, total: 1, header: [{ field: "Motorista", value: "Alisson" }], warnings: [], items: [{ awb: "AMZC190694232X", caf: "24635586", city: "Novo Triunfo", recipient: "Gislenaldi", address: "Rua da Mangueira, 220", weight: "21,45", shipper: "AMAZON RETAIL", type: "B2C", service: "EXP", route: "ECT-[INC]", invoice: "", postcode: "", observation: "", description: "", extra: [] }] });
 describe("CAFs Total no recebimento", () => {
   it("AWB fora da viagem gera aviso sem sucesso", () => expect(cafFeedback("outside")).toEqual({ success: false, error: false, warning: true }));
   it("AWB duplicado gera erro e não sucesso", () => expect(cafFeedback("duplicate")).toEqual({ success: false, error: true, warning: false }));

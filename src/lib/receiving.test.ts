@@ -50,8 +50,10 @@ describe("Recebimento independente", () => {
     const sheets = receivingSheets(rows);
     expect(sheets[0]?.name).toBe("Resumo por cidade");
     expect(sheets[0]?.rows).toContainEqual({ Transportadora: "iMile", Cidade: "Antas", "Quantidade de pacotes": 2 });
-    expect(sheets[1]?.name).toBe("Pacotes");
-    expect(sheets[1]?.rows).toHaveLength(3);
+    expect(sheets.map((s) => s.name)).toEqual(["Resumo por cidade", "Antas", "Canudos", "Volume por período", "Critérios"]);
+    expect(sheets[1]?.rows).toHaveLength(2);
+    expect(sheets[2]?.rows).toHaveLength(1);
+    expect(sheets[2]?.rows[0]).toMatchObject({ No: 1, Cidade: "Canudos" });
     expect(sheets[1]?.rows[0]).toEqual({ No: 1, Transportadora: "iMile", Cidade: "Antas", "Código BR/AWB/Código": "000123", "Data e horário da bipagem": "23/11/2026, 00:00:01", "Bipado por": "analista@example.test" });
   });
   it("estado vazio não inventa volumes", () => {

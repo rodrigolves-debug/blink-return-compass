@@ -120,14 +120,15 @@ export function CafReceiving({ tripId, onTrip }: { tripId: string; onTrip: (id: 
   </section>;
 }
 /** Dados confirmados na CAF para uma AWB Total, com recebimento real da base. Nunca inventa dados. */
-export function CafAwbCard({ awb, fallbackReceivedAt }: { awb: string; fallbackReceivedAt?: string | null }) {
+export function CafAwbCard({ awb, fallbackReceivedAt, quiet = false }: { awb: string; fallbackReceivedAt?: string | null; quiet?: boolean }) {
   const q = useQuery(cafLinkQuery(awb.trim().toUpperCase()));
   if (!awb.trim()) return null;
+  if (quiet && !q.data) return null;
   if (q.isPending) return <p className="text-xs text-muted-foreground">Buscando dados CAF de {awb}…</p>;
   if (q.isError) return <p role="alert" className="text-xs text-destructive">Não foi possível consultar os dados CAF de {awb}.</p>;
   const l = q.data;
   if (!l) return <p role="status" className="rounded-md border border-warning bg-warning/10 p-2 text-xs"><b>{NO_CAF}</b> · {awb} não está em nenhuma CAF confirmada.{fallbackReceivedAt ? ` Recebido em ${bahiaTime(fallbackReceivedAt, true)}.` : ""}</p>;
   const at = l.received_at ?? fallbackReceivedAt;
-  const fields: [string, string][] = [["CAF", l.caf ?? ""], ["AWB", l.awb], ["Recebido em", at ? bahiaTime(at, true) : "Não recebido na base"], ["Produto/Descrição", cafDescription(l) || "Não informado na CAF"], ["Peso", l.weight || "—"], ["Destinatário", l.recipient || "—"], ["Endereço", l.address || "—"], ["Cidade", l.city || "—"]];
+  const fields: [string, string][] = [["Viagem", l.trip || "—"], ["CAF", l.caf ?? ""], ["AWB", l.awb], ["Recebido em", at ? bahiaTime(at, true) : "Não recebido na base"], ["Produto/Descrição", cafDescription(l) || "Não informado na CAF"], ["Peso", l.weight || "—"], ["Destinatário", l.recipient || "—"], ["Endereço", l.address || "—"], ["Cidade", l.city || "—"]];
   return <dl aria-label={`Dados CAF ${l.awb}`} className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border bg-card p-2 text-xs sm:grid-cols-4">{fields.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-muted-foreground">{k}</dt><dd className="truncate font-medium" title={v}>{v}</dd></div>)}</dl>;
 }

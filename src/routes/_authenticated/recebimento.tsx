@@ -8,14 +8,14 @@ import { ReceivingSelect } from "@/components/app/ReceivingFilters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CARRIERS, exportXlsx, type Carrier } from "@/lib/returns";
+import { CARRIERS, exportXlsx, normalizeCode, type Carrier } from "@/lib/returns";
 import { bahiaDay, bahiaTime, carrierName, citiesFor, RECEIVING_PERIODS, receivingSheets, validateReceiving, type ReceivingFilters as Filters, type ReceivingScan } from "@/lib/receiving";
 import { fetchReceiving, receivingQuery, submitReceiving } from "@/lib/receiving.data";
 import { useReceivingLive } from "@/hooks/use-receiving-live";
 import { useReceivingSound } from "@/hooks/use-receiving-sound";
 import { CafAwbCard, CafReceiving } from "@/components/app/CafReceiving";
-import { cafDetailQuery, submitCaf } from "@/lib/caf.data";
-import { cafFeedback, isCafAwb } from "@/lib/caf";
+import { cafDetailQuery, fetchCafLinks, fetchReceivingCafColumns, submitCaf } from "@/lib/caf.data";
+import { NO_CAF, cafFeedback, isCafAwb } from "@/lib/caf";
 
 export const Route = createFileRoute("/_authenticated/recebimento")({
   head: () => headMeta("Recebimento — Blink Retornos", "Bipagem por cidade, monitoramento ao vivo e exportação de recebimentos independentes dos fluxos de devolução e SOC."),
@@ -95,11 +95,20 @@ function ReceivingPage() {
   }
   async function download() {
     setExporting(true);
-    try { const { rows } = await fetchReceiving({ ...filters, search: term }, true); exportXlsx(`blink-recebimentos-${filters.day}.xlsx`, receivingSheets(rows)); }
+    try { const { rows } = await fetchReceiving({ ...filters, search: term }, true); exportXlsx(`blink-recebimentos-${filters.day}.xlsx`, receivingSheets(rows, "day", await fetchReceivingCafColumns(rows))); }
     catch { toast.error("Não foi possível exportar. Nenhuma planilha parcial foi gerada; tente novamente."); }
     finally { setExporting(false); }
   }
   const rows = query.data?.rows ?? [];
+  const totalCodes = rows.filter((r) => r.carrier === "total_express").map((r) => r.code);
+  const links = useQuery({ queryKey: ["receiving", "caf-links", totalCodes], enabled: totalCodes.length > 0, staleTime: 30_000, queryFn: () => fetchCafLinks(totalCodes), placeholderData: (prev) => prev });
+  const searched = normalizeCode(term);
+  const searchedRow = rows.find((r) => r.carrier === "total_express" && r.code === searched);
+  const cafCells = (r: ReceivingScan) => {
+    if (r.carrier !== "total_express") return ["—", "", "", ""];
+    const l = links.data?.get(r.code);
+    return l ? [l.caf ?? "", l.recipient ?? "", l.address ?? "", l.weight ?? ""] : [links.isPending ? "…" : NO_CAF, "", "", ""];
+  };
   const setView = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const viewCarrier = (id: string) => { const c = CARRIERS.find((x) => x.id === id)?.id ?? "all"; setFilters((f) => ({ ...f, carrier: c, city: citiesFor(c).includes(f.city) ? f.city : "all" })); };
   const cell = "border-r border-b px-2 py-0 h-9 whitespace-nowrap";
@@ -133,18 +142,20 @@ function ReceivingPage() {
             <Button variant="outline" size="sm" onClick={download} disabled={exporting}><Download />{exporting ? "Exportando…" : "Exportar"}</Button>
           </div>
         </div>
+        {searched.length >= 8 && isCafAwb(searched) && <div className="border-b p-2"><CafAwbCard awb={searched} fallbackReceivedAt={searchedRow?.scanned_at ?? null} quiet={!searchedRow} /></div>}
         <div className="h-[calc(100vh-330px)] min-h-[420px] overflow-auto">
           {query.isPending ? <p className="py-12 text-center text-sm" role="status">Carregando recebimentos…</p> : query.isError ? <div role="alert" className="p-6 text-sm"><p>Não foi possível carregar a tabela. Verifique a conexão.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void query.refetch()}>Tentar novamente</Button></div> :
-          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-sm">
-            <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-semibold"><tr>{["#", "Horário", "Cidade", "Transportadora", "BR / AWB / Código", "Bipado por"].map((h, i) => <th key={h} scope="col" className={`${cell} ${i === 0 ? "w-12 text-center text-muted-foreground" : ""}`}>{h}</th>)}</tr></thead>
+          <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-sm">
+            <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-semibold"><tr>{["#", "Horário", "Cidade", "Transportadora", "BR / AWB / Código", "CAF", "Destinatário", "Endereço", "Peso", "Bipado por"].map((h, i) => <th key={h} scope="col" className={`${cell} ${i === 0 ? "w-12 text-center text-muted-foreground" : ""}`}>{h}</th>)}</tr></thead>
             <tbody>{rows.length ? rows.map((r, i) => <tr key={r.id} className={recent.has(r.id) ? "bg-accent/25 transition-colors" : i % 2 ? "bg-muted/30" : ""}>
               <td className={`${cell} text-center text-xs text-muted-foreground`}>{i + 1}</td>
               <td className={`${cell} font-mono`}>{bahiaTime(r.scanned_at)} <span className="text-xs text-muted-foreground">{bahiaDay(r.scanned_at).split("-").reverse().join("/")}</span></td>
               <td className={cell}><button type="button" className="hover:underline" title="Filtrar esta cidade" onClick={() => setView({ city: r.city })}>{r.city}</button></td>
               <td className={cell}><button type="button" className="hover:underline" title="Filtrar esta transportadora" onClick={() => viewCarrier(r.carrier)}>{carrierName(r.carrier)}</button></td>
               <td className={`${cell} font-mono font-semibold`}>{r.code}</td>
+              {cafCells(r).map((v, n) => <td key={n} className={`${cell} max-w-72 truncate text-xs`} title={v}>{v}</td>)}
               <td className={`${cell} text-xs`}>{r.scanned_by_email}</td>
-            </tr>) : <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">Nenhum recebimento para os filtros selecionados.</td></tr>}</tbody>
+            </tr>) : <tr><td colSpan={10} className="py-12 text-center text-sm text-muted-foreground">Nenhum recebimento para os filtros selecionados.</td></tr>}</tbody>
           </table>}
         </div>
       </section>

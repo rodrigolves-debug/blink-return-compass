@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cafFeedback, cafManifest, cafSheets, isCafAwb, validateCafSources, type CafSource } from "./caf";
+import { NO_CAF, cafFeedback, cafManifest, cafSheets, isCafAwb, receivingCafColumns, validateCafSources, type CafSource } from "./caf";
 
 const source = (): CafSource => ({ filename: "caf.jpg", caf: "24635586", city: "Novo Triunfo", page: 1, pages: 1, total: 1, header: [{ field: "Motorista", value: "Alisson" }], warnings: [], items: [{ awb: "AMZC190694232X", caf: "24635586", city: "Novo Triunfo", recipient: "Gislenaldi", address: "Rua da Mangueira, 220", weight: "21,45", shipper: "AMAZON RETAIL", type: "B2C", service: "EXP", route: "ECT-[INC]", invoice: "", postcode: "", observation: "", description: "", extra: [] }] });
 describe("CAFs Total no recebimento", () => {
@@ -18,5 +18,19 @@ describe("CAFs Total no recebimento", () => {
     const sheets = cafSheets("Viagem", [source()], [{ code: "AMZC190694232X", scanned_at: "2026-11-29T15:00:00Z", scanned_by_email: "operacao@example.com" }]);
     expect(sheets[0]?.rows[0]).toMatchObject({ CAF: "24635586", AWB: "AMZC190694232X", Destinatário: "Gislenaldi", Endereço: "Rua da Mangueira, 220", Peso: "21,45", Situação: "Recebido", "Bipado em": "29/11/2026, 12:00:00" });
     expect(cafSheets("Viagem", [source()], [])[0]?.rows[0]).toMatchObject({ Situação: "Pendente" });
+  });
+  it("exporta cada cidade em sua própria aba, sem misturar Jeremoabo e Antas", () => {
+    const antas = source(); antas.city = "Antas"; antas.caf = "111"; const a = antas.items[0]; if (!a) throw Error("fixture"); a.awb = "AMZC000000001X";
+    const jer = source(); jer.city = "Jeremoabo"; jer.caf = "222";
+    const sheets = cafSheets("Viagem", [jer, antas], []);
+    expect(sheets.map((s) => s.name)).toEqual(["Antas", "Jeremoabo", "CAFs e cabeçalhos"]);
+    expect(sheets[0]?.rows.map((r) => (r as { AWB?: string }).AWB)).toEqual(["AMZC000000001X"]);
+    expect(sheets[1]?.rows.map((r) => (r as { AWB?: string }).AWB)).toEqual(["AMZC190694232X"]);
+  });
+  it("recebimento exportado leva os dados CAF da AWB Total e nunca inventa para os demais", () => {
+    const cols = receivingCafColumns(new Map([["AMZC190694232X", { awb: "AMZC190694232X", caf: "24635586", city: "Novo Triunfo", recipient: "Gislenaldi", address: "Rua da Mangueira, 220", weight: "21,45", trip: "05/12" }]]));
+    expect(cols({ carrier: "total_express", code: "AMZC190694232X" })).toMatchObject({ CAF: "24635586", Destinatário: "Gislenaldi", "Endereço completo": "Rua da Mangueira, 220", Peso: "21,45", "Dados CAF": "Viagem 05/12" });
+    expect(cols({ carrier: "total_express", code: "AMZC999" })).toMatchObject({ CAF: NO_CAF, Destinatário: "" });
+    expect(cols({ carrier: "shopee", code: "BR1" })).toMatchObject({ CAF: "", "Dados CAF": "" });
   });
 });

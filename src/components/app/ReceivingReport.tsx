@@ -9,6 +9,7 @@ import { ReceivingFilters, ReceivingSelect } from "./ReceivingFilters";
 import { bahiaDay, carrierName, receivingSheets, receivingSummary, type Grouping, type ReceivingFilters as Filters } from "@/lib/receiving";
 import { fetchReceiving, receivingQuery } from "@/lib/receiving.data";
 import { exportXlsx } from "@/lib/returns";
+import { fetchReceivingCafColumns } from "@/lib/caf.data";
 import { useReceivingLive } from "@/hooks/use-receiving-live";
 
 export function ReceivingReport() {
@@ -21,7 +22,7 @@ export function ReceivingReport() {
   useEffect(() => { const t = setInterval(() => setFilters((f) => ({ ...f, day: bahiaDay(new Date()) })), 60_000); return () => clearInterval(t); }, []);
   async function download() {
     setExporting(true);
-    try { const { rows } = await fetchReceiving(filters, true); exportXlsx(`blink-relatorio-recebimento-${filters.day}.xlsx`, receivingSheets(rows, grouping)); }
+    try { const { rows } = await fetchReceiving(filters, true); exportXlsx(`blink-relatorio-recebimento-${filters.day}.xlsx`, receivingSheets(rows, grouping, await fetchReceivingCafColumns(rows))); }
     catch { toast.error("Não foi possível exportar os recebimentos. Tente novamente."); }
     finally { setExporting(false); }
   }

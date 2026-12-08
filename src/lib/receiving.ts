@@ -46,12 +46,14 @@ export function receivingSummary(rows: readonly ReceivingScan[], grouping: Group
   return { total: rows.length, timeline: [...periods].sort(([a], [b]) => a.localeCompare(b)).map(([period, count]) => ({ period, count })), cities: [...cities.values()].sort((a, b) => b.count - a.count || a.city.localeCompare(b.city)) };
 }
 export const carrierName = (carrier: Carrier) => CARRIERS.find((c) => c.id === carrier)?.name ?? carrier;
-export function receivingSheets(rows: readonly ReceivingScan[], grouping: Grouping = "day") {
+/** Uma aba por cidade; `extra` acrescenta colunas (ex.: dados CAF da Total) a cada pacote. */
+export function receivingSheets(rows: readonly ReceivingScan[], grouping: Grouping = "day", extra?: (r: ReceivingScan) => Record<string, string>) {
   rows = rows.filter((r) => !r.archived_at);
   const summary = receivingSummary(rows, grouping);
+  const cities = [...new Set(rows.map((r) => r.city))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   return [
     { name: "Resumo por cidade", rows: summary.cities.map((r) => ({ Transportadora: carrierName(r.carrier), Cidade: r.city, "Quantidade de pacotes": r.count })) },
-    { name: "Pacotes", rows: rows.map((r, i) => ({ No: i + 1, Transportadora: carrierName(r.carrier), Cidade: r.city, "Código BR/AWB/Código": String(r.code), "Data e horário da bipagem": bahiaTime(r.scanned_at, true), "Bipado por": r.scanned_by_email })) },
+    ...cities.map((city) => ({ name: city, rows: rows.filter((r) => r.city === city).map((r, i) => ({ No: i + 1, Transportadora: carrierName(r.carrier), Cidade: r.city, "Código BR/AWB/Código": String(r.code), "Data e horário da bipagem": bahiaTime(r.scanned_at, true), "Bipado por": r.scanned_by_email, ...extra?.(r) })) })),
     { name: "Volume por período", rows: summary.timeline.map((r) => ({ [grouping === "day" ? "Dia" : grouping === "month" ? "Mês" : "Ano"]: r.period, "Quantidade de pacotes": r.count })) },
     { name: "Critérios", rows: [{ Origem: "Recebimento independente; não somado a Devoluções, PUDO ou SOC", Fuso: "America/Bahia" }] },
   ];

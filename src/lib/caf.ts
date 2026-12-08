@@ -34,11 +34,13 @@ export function cafManifest(sources: readonly CafSource[]) { return sources.flat
 export type CafMatch = { code: string; scanned_at: string; scanned_by_email: string };
 export function cafSheets(name: string, sources: readonly CafSource[], matches: readonly CafMatch[]) {
   const scans = new Map(matches.map((m) => [m.code, m]));
+  const all = cafManifest(sources);
+  const cities = [...new Set(all.map((r) => r.city))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   return [
-    { name: "Pacotes CAF", rows: cafManifest(sources).map((r) => {
+    ...cities.map((city) => ({ name: city || "Sem cidade", rows: all.filter((r) => r.city === city).map((r) => {
       const scan = scans.get(r.awb);
       return { Viagem: name, CAF: r.caf, Cidade: r.city, AWB: String(r.awb), Situação: scan ? "Recebido" : "Pendente", Destinatário: r.recipient, Endereço: r.address, Peso: r.weight, Embarcador: r.shipper, Tipo: r.type, Serviço: r.service, Rota: r.route, NF: String(r.invoice), CEP: String(r.postcode), Observação: r.observation, "Demais campos": r.extra.map((x) => `${x.field}: ${x.value}`).join(" | "), "Bipado em": scan ? bahiaTime(scan.scanned_at, true) : "", "Bipado por": scan?.scanned_by_email ?? "" };
-    }) },
+    }) })),
     { name: "CAFs e cabeçalhos", rows: sources.map((s) => ({ CAF: s.caf, Cidade: s.city, Arquivo: s.filename, Página: s.page, "Total de páginas": s.pages, "Total da CAF": s.total, "AWBs nesta página": s.items.length, Cabeçalho: s.header.map((h) => `${h.field}: ${h.value}`).join(" | "), Alertas: s.warnings.join(" | ") })) },
   ];
 }
@@ -83,4 +85,12 @@ export function cafColumnsFor(awb: string, links: ReadonlyMap<string, CafLink>, 
   const at = l?.received_at ?? scannedAt ?? null;
   if (!l) return { CAF: manualCaf?.trim() || NO_CAF, "Recebido em": at ? bahiaTime(at, true) : "", "Produto/Descrição": NO_CAF, Peso: "", Destinatário: "", "Endereço completo": "", Cidade: "", "Dados CAF": NO_CAF };
   return { CAF: l.caf ?? "", "Recebido em": at ? bahiaTime(at, true) : "Não recebido na base", "Produto/Descrição": cafDescription(l), Peso: l.weight ?? "", Destinatário: l.recipient ?? "", "Endereço completo": l.address ?? "", Cidade: l.city ?? "", "Dados CAF": `Viagem ${l.trip ?? ""}`.trim() };
+}
+/** Colunas CAF para a exportação de Recebimento: só AWBs Total têm vínculo; demais ficam em branco. */
+export function receivingCafColumns(links: ReadonlyMap<string, CafLink>) {
+  return (r: { carrier: string; code: string }): Record<string, string> => {
+    const c = cafColumnsFor(r.code, links);
+    const cols = { CAF: c.CAF, "Produto/Descrição": c["Produto/Descrição"], Peso: c.Peso, Destinatário: c.Destinatário, "Endereço completo": c["Endereço completo"], "Dados CAF": c["Dados CAF"] };
+    return r.carrier === "total_express" ? cols : Object.fromEntries(Object.keys(cols).map((k) => [k, ""]));
+  };
 }

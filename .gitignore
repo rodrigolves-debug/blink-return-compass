@@ -31,7 +31,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment variables and secrets
-.env
+# Environment files: .env holds only the public Lovable Cloud address and publishable key
+# and must stay tracked, or the published site is built without them and fails to load.
+# Private keys never go in .env; they live in Project Settings -> Secrets.
 .env.*
 !.env.example

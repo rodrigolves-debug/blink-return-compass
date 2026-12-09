@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { LayoutDashboard, PackageOpen, ScanLine, MapPin, FileDown, FileUp, History, ChartNoAxesCombined, Menu, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
+import { Tags, LayoutDashboard, PackageOpen, ScanLine, MapPin, FileDown, FileUp, History, ChartNoAxesCombined, Menu, PanelLeftClose, PanelLeftOpen, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
@@ -13,6 +13,7 @@ const NAV = [
     { to: "/recebimento", label: "Recebimento", icon: ScanLine },
     { to: "/devolucoes", label: "Devoluções", icon: PackageOpen },
     { to: "/pudo", label: "PUDO", icon: MapPin },
+    { to: "/etiquetas", label: "Etiquetas", icon: Tags },
   ] },
   { group: "Movimentação", items: [
     { to: "/envio", label: "Gerar folha", icon: FileDown },

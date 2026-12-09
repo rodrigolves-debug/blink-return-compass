@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedConferenciaRouteImport } from './routes/_authenticated/conferencia'
 import { Route as AuthenticatedDevolucoesRouteImport } from './routes/_authenticated/devolucoes'
 import { Route as AuthenticatedEnvioRouteImport } from './routes/_authenticated/envio'
+import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
 import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPudoRouteImport } from './routes/_authenticated/pudo'
@@ -57,6 +58,11 @@ const AuthenticatedEnvioRoute = AuthenticatedEnvioRouteImport.update({
   path: '/envio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEtiquetasRoute = AuthenticatedEtiquetasRouteImport.update({
+  id: '/etiquetas',
+  path: '/etiquetas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHistoricoRoute = AuthenticatedHistoricoRouteImport.update({
   id: '/historico',
   path: '/historico',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/conferencia': typeof AuthenticatedConferenciaRoute
   '/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/envio': typeof AuthenticatedEnvioRoute
+  '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/pudo': typeof AuthenticatedPudoRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/conferencia': typeof AuthenticatedConferenciaRoute
   '/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/envio': typeof AuthenticatedEnvioRoute
+  '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/historico': typeof AuthenticatedHistoricoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/pudo': typeof AuthenticatedPudoRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/_authenticated/conferencia': typeof AuthenticatedConferenciaRoute
   '/_authenticated/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/_authenticated/envio': typeof AuthenticatedEnvioRoute
+  '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/pudo': typeof AuthenticatedPudoRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/conferencia'
     | '/devolucoes'
     | '/envio'
+    | '/etiquetas'
     | '/historico'
     | '/painel'
     | '/pudo'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/conferencia'
     | '/devolucoes'
     | '/envio'
+    | '/etiquetas'
     | '/historico'
     | '/painel'
     | '/pudo'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/_authenticated/conferencia'
     | '/_authenticated/devolucoes'
     | '/_authenticated/envio'
+    | '/_authenticated/etiquetas'
     | '/_authenticated/historico'
     | '/_authenticated/painel'
     | '/_authenticated/pudo'
@@ -226,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEnvioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/etiquetas': {
+      id: '/_authenticated/etiquetas'
+      path: '/etiquetas'
+      fullPath: '/etiquetas'
+      preLoaderRoute: typeof AuthenticatedEtiquetasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/historico': {
       id: '/_authenticated/historico'
       path: '/historico'
@@ -268,6 +287,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConferenciaRoute: typeof AuthenticatedConferenciaRoute
   AuthenticatedDevolucoesRoute: typeof AuthenticatedDevolucoesRoute
   AuthenticatedEnvioRoute: typeof AuthenticatedEnvioRoute
+  AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
   AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPudoRoute: typeof AuthenticatedPudoRoute
@@ -279,6 +299,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConferenciaRoute: AuthenticatedConferenciaRoute,
   AuthenticatedDevolucoesRoute: AuthenticatedDevolucoesRoute,
   AuthenticatedEnvioRoute: AuthenticatedEnvioRoute,
+  AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,
   AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPudoRoute: AuthenticatedPudoRoute,

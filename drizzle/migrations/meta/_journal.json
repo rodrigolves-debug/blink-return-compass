@@ -113,6 +113,13 @@
       "when": 1796602701590,
       "tag": "0015_caf_awb_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796801529440,
+      "tag": "0016_awb_labels_and_folders",
+      "breakpoints": true
     }
   ]
 }

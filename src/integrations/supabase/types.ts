@@ -14,6 +14,118 @@ export type Database = {
   }
   public: {
     Tables: {
+      label_codes: {
+        Row: {
+          archived_at: string | null
+          carrier: Database["public"]["Enums"]["carrier"]
+          code: string
+          created_at: string
+          created_by: string
+          created_by_email: string | null
+          id: string
+          label_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          carrier: Database["public"]["Enums"]["carrier"]
+          code: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          label_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          carrier?: Database["public"]["Enums"]["carrier"]
+          code?: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          label_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "label_codes_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "labels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      label_folders: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string
+          created_by_email: string | null
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      labels: {
+        Row: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          created_by: string
+          created_by_email: string | null
+          folder_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          folder_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string
+          created_by_email?: string | null
+          folder_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labels_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "label_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       package_events: {
         Row: {
           action: string

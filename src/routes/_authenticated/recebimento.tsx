@@ -14,6 +14,7 @@ import { fetchReceiving, receivingQuery, submitReceiving } from "@/lib/receiving
 import { useReceivingLive } from "@/hooks/use-receiving-live";
 import { useReceivingSound } from "@/hooks/use-receiving-sound";
 import { CafAwbCard, CafReceiving } from "@/components/app/CafReceiving";
+import { CodeLabels } from "@/components/app/CodeLabels";
 import { cafDetailQuery, fetchCafLinks, fetchReceivingCafColumns, submitCaf } from "@/lib/caf.data";
 import { NO_CAF, cafFeedback, isCafAwb } from "@/lib/caf";
 
@@ -143,6 +144,7 @@ function ReceivingPage() {
           </div>
         </div>
         {searched.length >= 8 && isCafAwb(searched) && <div className="border-b p-2"><CafAwbCard awb={searched} fallbackReceivedAt={searchedRow?.scanned_at ?? null} quiet={!searchedRow} /></div>}
+        {searched.length >= 8 && <div className="empty:hidden border-b p-2"><CodeLabels code={searched} /></div>}
         <div className="h-[calc(100vh-330px)] min-h-[420px] overflow-auto">
           {query.isPending ? <p className="py-12 text-center text-sm" role="status">Carregando recebimentos…</p> : query.isError ? <div role="alert" className="p-6 text-sm"><p>Não foi possível carregar a tabela. Verifique a conexão.</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void query.refetch()}>Tentar novamente</Button></div> :
           <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-sm">

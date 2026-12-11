@@ -50,3 +50,4 @@ use the editor.
 - Keep `.env` tracked in git (never add it to .gitignore): it holds only the public backend URL and publishable key, and the published build has no backend config without it.
 
 - Labels use independent team-scoped folders, labels and normalized carrier/code assignments, with archive-only removal and immutable assignment identity, so organization never changes package or receiving lifecycle.
+- Team membership is granted only by the join_team RPC, which checks a hashed team code kept in a table no client role can read; the sign-up form passes the typed code in account metadata and the _authenticated layout joins or shows the code screen. Never put the code value in the repo or client code.

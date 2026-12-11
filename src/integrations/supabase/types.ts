@@ -579,6 +579,28 @@ export type Database = {
         }
         Relationships: []
       }
+      team_access_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: string
+          revoked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       team_members: {
         Row: {
           created_at: string
@@ -628,6 +650,7 @@ export type Database = {
       }
       finalize_receiving_caf: { Args: { p_trip: string }; Returns: string }
       is_team_member: { Args: { _uid: string }; Returns: boolean }
+      join_team: { Args: { p_code?: string }; Returns: boolean }
       scan_receiving_caf: {
         Args: {
           p_city: string

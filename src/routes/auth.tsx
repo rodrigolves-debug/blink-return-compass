@@ -49,8 +49,11 @@ function AuthPage() {
       const parsed = schema.safeParse({ email, password });
       if (!parsed.success) { toast.error(parsed.error.issues[0]?.message ?? "Dados inválidos"); return; }
       if (mode === "up") {
-        const { error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: window.location.origin } });
+        const teamCode = String(fd.get("team_code") ?? "").trim();
+        if (!teamCode || teamCode.length > 72) { toast.error("Informe o código da equipe"); return; }
+        const { data, error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: window.location.origin, data: { team_code: teamCode } } });
         if (error) throw error;
+        if (data.session) { navigate({ to: "/painel" }); return; }
         toast.success("Conta criada! Confirme pelo link enviado ao seu e-mail.");
         setMode("in");
       } else {
@@ -107,6 +110,13 @@ function AuthPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="password">Senha</Label>
                 <Input id="password" name="password" type="password" autoComplete={mode === "up" ? "new-password" : "current-password"} required />
+              </div>
+            )}
+            {mode === "up" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="team_code">Código da equipe</Label>
+                <Input id="team_code" name="team_code" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={72} required aria-describedby="team_code_hint" />
+                <p id="team_code_hint" className="text-xs text-muted-foreground">Peça o código ao responsável da base. Ele libera o acesso aos dados da equipe.</p>
               </div>
             )}
             <Button type="submit" className="w-full" disabled={busy}>

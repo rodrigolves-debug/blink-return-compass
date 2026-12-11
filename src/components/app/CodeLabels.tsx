@@ -7,10 +7,11 @@ import { normalizeCode } from "@/lib/returns";
 export function CodeLabels({ code, empty }: { code: string; empty?: string }) {
   const q = useQuery(labelsQuery);
   const c = normalizeCode(code);
-  if (!c || !q.data) return null;
-  const hits = q.data.codes.filter((x) => x.code === c).flatMap((x) => {
-    const label = q.data.labels.find((l) => l.id === x.label_id);
-    const folder = label && q.data.folders.find((f) => f.id === label.folder_id);
+  const data = q.data;
+  if (!c || !data) return null;
+  const hits = data.codes.filter((x) => x.code === c).flatMap((x) => {
+    const label = data.labels.find((l) => l.id === x.label_id);
+    const folder = label && data.folders.find((f) => f.id === label.folder_id);
     return label && folder ? [{ id: x.id, label, folder }] : [];
   });
   if (!hits.length) return empty ? <p className="text-xs text-muted-foreground">{empty}</p> : null;

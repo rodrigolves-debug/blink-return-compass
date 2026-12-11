@@ -10,7 +10,7 @@ describe("etiquetas em pastas", () => {
   it("organiza pastas e etiquetas em ordem alfabética com a contagem de códigos", () => {
     const tree = labelTree(folders, labels, codes);
     expect(tree.map((f) => f.name)).toEqual(["Clientes", "Pendências"]);
-    expect(tree[1]!.labels.map((l) => [l.name, l.count])).toEqual([["Aguardando", 0], ["Endereço errado", 2]]);
+    expect(tree[1]?.labels.map((l) => [l.name, l.count])).toEqual([["Aguardando", 0], ["Endereço errado", 2]]);
   });
   it("normaliza o código e recusa código inválido da transportadora", () => {
     expect(labelCodeInput("total_express", " intt1 tx ")).toEqual({ code: "INTT1TX", error: null });
@@ -20,9 +20,9 @@ describe("etiquetas em pastas", () => {
   it("exporta uma aba por pasta, com dados extras só onde existem", () => {
     const sheets = labelSheets(folders, labels, codes, (c) => (c.carrier === "total_express" ? { CAF: "245" } : {}));
     expect(sheets.map((s) => s.name)).toEqual(["Clientes", "Pendências"]);
-    expect(sheets[1]!.rows.map((r) => r.Código)).toEqual(["INTT1TX", "INTT2TX"]);
-    expect(sheets[1]!.rows[0]).toMatchObject({ Pasta: "Pendências", Etiqueta: "Endereço errado", Transportadora: "Total Express", CAF: "245" });
-    expect(sheets[0]!.rows[0]).not.toHaveProperty("CAF");
+    expect(sheets[1]?.rows.map((r) => r.Código)).toEqual(["INTT1TX", "INTT2TX"]);
+    expect(sheets[1]?.rows[0]).toMatchObject({ Pasta: "Pendências", Etiqueta: "Endereço errado", Transportadora: "Total Express", CAF: "245" });
+    expect(sheets[0]?.rows[0]).not.toHaveProperty("CAF");
   });
   it("não repete nome de aba quando pastas têm nomes parecidos", () => {
     const s = labelSheets([{ id: "a", name: "A/B" }, { id: "b", name: "A:B" }], [], []);

@@ -48,3 +48,5 @@ use the editor.
 - Total AWB data (CAF, recipient, address, weight, description, city) is looked up from confirmed CAF trip manifests via the team-only caf_awb_details RPC plus active receiving_scans for the real receipt time; packages never copy it, and missing links are shown as "Sem dados CAF" rather than guessed.
 - Receiving and CAF exports emit one worksheet per city (never a mixed package sheet); Total rows get CAF columns through an injected column function so receiving.ts stays independent of caf.ts.
 - Keep `.env` tracked in git (never add it to .gitignore): it holds only the public backend URL and publishable key, and the published build has no backend config without it.
+
+- Labels use independent team-scoped folders, labels and normalized carrier/code assignments, with archive-only removal and immutable assignment identity, so organization never changes package or receiving lifecycle.

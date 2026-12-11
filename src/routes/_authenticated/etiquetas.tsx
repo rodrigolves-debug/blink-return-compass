@@ -113,10 +113,10 @@ function Page() {
               </div>
               <ul className="p-1.5">
                 {f.labels.map((l) => <li key={l.id}>
-                  <button type="button" onClick={() => select(l.id)} aria-current={l.id === etiqueta ? "true" : undefined}
+                  <Button variant="ghost" type="button" onClick={() => select(l.id)} aria-current={l.id === etiqueta ? "true" : undefined}
                     className={`grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded px-2 text-left text-sm hover:bg-muted ${l.id === etiqueta ? "bg-muted font-semibold" : ""}`}>
                     <span aria-hidden="true" className={`size-2.5 rounded-full ${labelDot(l.color)}`} /><span className="truncate">{l.name}</span><span className="font-mono text-xs text-muted-foreground">{l.count}</span>
-                  </button>
+                  </Button>
                 </li>)}
                 {!f.labels.length && <li className="px-2 py-1 text-xs text-muted-foreground">Sem etiquetas nesta pasta.</li>}
               </ul>

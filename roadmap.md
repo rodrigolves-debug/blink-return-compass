@@ -19,3 +19,6 @@
 - [x] Implementar conferência atômica de AWB por viagem, alertas, finalização e exportação completa.
 - [x] Testar regras CAF e verificar Recebimento no desktop/celular; foto real extraída apenas para prévia, sem publicar nem inserir dados de teste.
 - [ ] Validar confirmação, bipagem real de CAF, finalização e exportação operacional entre dispositivos; aguarda CAFs completas revisadas e operação real, sem criar dados de teste.
+
+- [x] Criar Etiquetas em pastas com marcações de códigos, busca e exportação independente.
+- [x] Conferir Etiquetas com sessão no desktop e celular e executar os testes.

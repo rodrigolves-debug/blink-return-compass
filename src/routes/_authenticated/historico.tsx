@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { IMPORT_LABELS } from "@/components/app/SheetImport";
 import { bahiaTime, carrierName } from "@/lib/receiving";
 import { packageEventEmail } from "@/lib/audit";
+import { BatchSearch } from "@/components/app/BatchSearch";
 import { Shell, headMeta } from "@/components/app/Shell";
 import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
 
@@ -54,6 +55,7 @@ function Page() {
 
   return (
     <Shell email={user.email ?? ""} title="Histórico" subtitle="Nada é apagado. Tudo pode ser baixado de novo.">
+      <BatchSearch />
       <Timeline />
       <section className="rounded-md border bg-card">
         <h2 className="border-b p-4 font-bold">Lotes e folhas</h2>

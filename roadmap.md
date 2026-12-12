@@ -25,3 +25,4 @@
 
 - [x] Adicionar código da equipe ao cadastro e liberar a equipe com validação protegida; bloqueio antes dos carregamentos e telas verificadas.
 - [x] Garantir autoria por e-mail nos novos eventos; 109 testes passaram, cadastro/código simulados e painel/histórico com conta real verificados, sem criar conta ou dados de teste.
+- [x] Pesquisa em lote de AWBs no Histórico com resumo, não encontrados e exportação XLSX; somente leitura.

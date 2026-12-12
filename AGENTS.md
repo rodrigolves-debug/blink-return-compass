@@ -52,3 +52,4 @@ use the editor.
 - Labels use independent team-scoped folders, labels and normalized carrier/code assignments, with archive-only removal and immutable assignment identity, so organization never changes package or receiving lifecycle.
 - Team membership is granted only by the join_team RPC, which checks a hashed team code kept in a table no client role can read; the sign-up form passes the typed code in account metadata and the _authenticated layout joins or redirects to /equipe before child loaders run. Never put the code value in the repo or client code.
 - Package event actor_email is stamped from the authenticated JWT in the audit trigger; historical updates without that evidence show an explicit missing-email label rather than borrowing a creator or sender's email.
+- Histórico batch search is read-only: logic in src/lib/batch.ts, chunked reads in batch.data.ts, never one request per code.

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { IMPORT_LABELS } from "@/components/app/SheetImport";
 import { bahiaTime, carrierName } from "@/lib/receiving";
+import { packageEventEmail } from "@/lib/audit";
 import { Shell, headMeta } from "@/components/app/Shell";
 import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
 
@@ -79,7 +80,7 @@ function Page() {
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-t p-4 first:border-t-0">
                 <div>
                   <div className="font-semibold">{i.file_name} · {i.kind === "soc" ? "SOC confirmado" : i.kind === "pnr" ? "PNR (arquivo histórico)" : "Conferência antiga (sem confirmação)"}</div>
-                  <div className="font-mono text-xs text-muted-foreground">{fmtDate(i.created_at)} · {i.total_rows} linhas · {Object.entries(s).map(([k, n]) => `${IMPORT_LABELS[k] ?? k}: ${n}`).join(" · ")}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{fmtDate(i.created_at)} · {i.total_rows} linhas · {i.created_by_email ?? "E-mail não registrado"} · {Object.entries(s).map(([k, n]) => `${IMPORT_LABELS[k] ?? k}: ${n}`).join(" · ")}</div>
                 </div>
                 <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => downloadOriginal(i.id, i.file_name)}>Arquivo original</Button><Button size="sm" variant="outline" onClick={() => downloadImport(i.id, i.created_at.slice(0, 10))}>Baixar relatório</Button></div>
               </li>
@@ -103,7 +104,7 @@ function Timeline() {
     const data = ids.length ? (await supabase.from("package_events").select("*").in("package_id", ids).order("created_at")).data : [];
     const events = (data ?? []).map((ev) => {
       const s = ev.snapshot as { stage?: Stage; category?: string; archived_at?: string | null; created_by_email?: string; sent_by_email?: string };
-      const who = ev.action === "insert" ? s.created_by_email : s.sent_by_email ?? s.created_by_email;
+      const who = packageEventEmail({ action: ev.action, actor_email: ev.actor_email, snapshot: s });
       const what = ev.action === "insert" ? `Bipado (${s.category})` : s.archived_at ? "Arquivado" : `Etapa: ${s.stage ? STAGES[s.stage] : "atualizado"}`;
       return { at: ev.created_at, text: `${what}${who ? ` · ${who}` : ""}` };
     });

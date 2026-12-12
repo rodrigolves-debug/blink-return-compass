@@ -22,3 +22,6 @@
 
 - [x] Criar Etiquetas em pastas com marcações de códigos, busca e exportação independente.
 - [x] Conferir Etiquetas com sessão no desktop e celular e executar os testes.
+
+- [x] Adicionar código da equipe ao cadastro e liberar a equipe com validação protegida; bloqueio antes dos carregamentos e telas verificadas.
+- [x] Garantir autoria por e-mail nos novos eventos; 109 testes passaram, cadastro/código simulados e painel/histórico com conta real verificados, sem criar conta ou dados de teste.

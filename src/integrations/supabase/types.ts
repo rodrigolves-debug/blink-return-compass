@@ -130,6 +130,7 @@ export type Database = {
         Row: {
           action: string
           actor: string | null
+          actor_email: string | null
           created_at: string
           id: number
           package_id: string
@@ -139,6 +140,7 @@ export type Database = {
         Insert: {
           action: string
           actor?: string | null
+          actor_email?: string | null
           created_at?: string
           id?: number
           package_id: string
@@ -147,6 +149,7 @@ export type Database = {
         Update: {
           action?: string
           actor?: string | null
+          actor_email?: string | null
           created_at?: string
           id?: number
           package_id?: string

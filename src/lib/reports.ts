@@ -47,6 +47,9 @@ export function buildReport(input: ReportPackage[], filters: ReportFilters, now:
   const base = active.filter((p) => p.stage === "na_base");
   const legacy = active.filter((p) => p.stage === "conferencia_legado");
   const soc = active.filter(confirmedSoc);
+  // Devolução final explícita à Total Express/iMile: fora do estoque e fora dos totais SOC.
+  const returned = active.filter((p) => p.stage === "devolvido_transportadora");
+  const returnedPeriod = returned.filter((p) => inPeriod(p.sent_at));
   const received = active.filter((p) => inPeriod(receivedDate(p)));
   const sent = soc.filter((p) => inPeriod(p.sent_at));
   const fallback = base.filter((p) => !p.received_at);
@@ -59,15 +62,16 @@ export function buildReport(input: ReportPackage[], filters: ReportFilters, now:
   const middle = Math.floor(samples.length / 2);
   const median = samples.length ? ((samples[middle] ?? 0) + (samples[Math.ceil(samples.length / 2) - 1] ?? 0)) / 2 : null;
   const mean = samples.length ? samples.reduce((sum, n) => sum + n, 0) / samples.length : null;
-  const daily = new Map<string, { day: string; received: number; sent: number }>();
-  const addDay = (date: Date) => { const day = localDay(date); if (!daily.has(day)) daily.set(day, { day, received: 0, sent: 0 }); return day; };
+  const daily = new Map<string, { day: string; received: number; sent: number; returned: number }>();
+  const addDay = (date: Date) => { const day = localDay(date); if (!daily.has(day)) daily.set(day, { day, received: 0, sent: 0, returned: 0 }); return day; };
   // Fixed periods contain zero days too; all-time avoids allocating a huge empty calendar.
   if (filters.period !== "all") {
     for (const d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) addDay(d);
   }
   for (const p of received) { const d = receivedDate(p); if (d) { const row = daily.get(addDay(new Date(d))); if (row) row.received++; } }
   for (const p of sent) { if (p.sent_at) { const row = daily.get(addDay(new Date(p.sent_at))); if (row) row.sent++; } }
-  const carriers = CARRIERS.filter((c) => filters.carrier === "all" || c.id === filters.carrier).map((c) => ({ name: c.name, base: base.filter((p) => p.carrier === c.id).length, soc: soc.filter((p) => p.carrier === c.id).length, legacy: legacy.filter((p) => p.carrier === c.id).length }));
+  for (const p of returnedPeriod) { if (p.sent_at) { const row = daily.get(addDay(new Date(p.sent_at))); if (row) row.returned++; } }
+  const carriers = CARRIERS.filter((c) => filters.carrier === "all" || c.id === filters.carrier).map((c) => ({ name: c.name, base: base.filter((p) => p.carrier === c.id).length, soc: soc.filter((p) => p.carrier === c.id).length, returned: returned.filter((p) => p.carrier === c.id).length, legacy: legacy.filter((p) => p.carrier === c.id).length }));
   const categories = CATEGORIES.filter((c) => filters.category === "all" || c.id === filters.category).map((c) => ({ id: c.id, name: c.name, value: active.filter((p) => p.category === c.id).length }));
   const bands = AGE_BANDS.map((b) => ({ ...b, value: base.filter((p) => ageBand(ageDays(p, now)) === b.id).length }));
   const citiesMap = new Map<string, number>();
@@ -85,7 +89,7 @@ export function buildReport(input: ReportPackage[], filters: ReportFilters, now:
   const topCity = cities.find((c) => c.name !== "Cidade não informada");
   if (topCity) insights.push(`Maior concentração atual de pendências com cidade cadastrada: ${topCity.name}, com ${topCity.value} pacotes.`);
   if (active.length > cityFilled) insights.push(`Vale completar a cidade em ${active.length - cityFilled} registros ativos para apoiar a análise por localidade. O campo é opcional.`);
-  return { active, base, legacy, soc, received, sent, fallback, old3, old7, samples, mean, median, carriers, categories, bands, cities, cityFilled, weightFilled, unproven, undatedSoc, insights, timeline: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)), filters, now, start };
+  return { active, base, legacy, soc, returned, returnedPeriod, received, sent, fallback, old3, old7, samples, mean, median, carriers, categories, bands, cities, cityFilled, weightFilled, unproven, undatedSoc, insights, timeline: [...daily.values()].sort((a, b) => a.day.localeCompare(b.day)), filters, now, start };
 }
 export type Report = ReturnType<typeof buildReport>;
 
@@ -97,6 +101,8 @@ export function reportSheets(r: Report) {
     { name: "Resumo", rows: [
       { Indicador: "Recebidos no período", Valor: r.received.length },
       { Indicador: "SOC confirmado no período", Valor: r.sent.length },
+      { Indicador: "Devolvidos à transportadora no período (Total Express/iMile)", Valor: r.returnedPeriod.length },
+      { Indicador: "Devolvidos à transportadora (total)", Valor: r.returned.length },
       { Indicador: "Na base agora", Valor: r.base.length },
       { Indicador: "Na base há mais de 3 dias", Valor: r.old3.length },
       { Indicador: "Legado", Valor: r.legacy.length },
@@ -106,18 +112,18 @@ export function reportSheets(r: Report) {
       { Indicador: "Ativos com cidade / sem cidade", Valor: `${r.cityFilled} / ${r.active.length - r.cityFilled}` },
       { Indicador: "Ativos com peso / sem peso", Valor: `${r.weightFilled} / ${r.active.length - r.weightFilled}` },
     ] },
-    { name: "Fluxo diário", rows: r.timeline.map((d) => ({ Data: d.day, Recebidos: d.received, "SOC confirmado": d.sent })) },
-    { name: "Transportadoras", rows: r.carriers.map((c) => ({ Transportadora: c.name, "Na base": c.base, "SOC com comprovante": c.soc, Legado: c.legacy })) },
+    { name: "Fluxo diário", rows: r.timeline.map((d) => ({ Data: d.day, Recebidos: d.received, "SOC confirmado": d.sent, "Devolvidos à transportadora": d.returned })) },
+    { name: "Transportadoras", rows: r.carriers.map((c) => ({ Transportadora: c.name, "Na base": c.base, "SOC com comprovante": c.soc, "Devolvidos à transportadora": c.returned, Legado: c.legacy })) },
     { name: "Categorias", rows: r.categories.map((c) => ({ Categoria: c.name, "Ativos atuais": c.value })) },
     { name: "Faixas de idade", rows: r.bands.map((b) => ({ Faixa: b.name, "Na base": b.value })) },
     { name: "Cidades", rows: r.cities.map((c) => ({ Cidade: c.name, "Na base": c.value })) },
     { name: "Pacotes ativos", rows: r.active.map((p) => ({
       Código: p.code, Transportadora: CARRIERS.find((c) => c.id === p.carrier)?.name ?? p.carrier,
       Categoria: CATEGORIES.find((c) => c.id === p.category)?.name ?? p.category,
-      Situação: p.stage === "na_base" ? "Na base" : p.stage === "conferencia_legado" ? "Legado" : confirmedSoc(p) ? "SOC com comprovante" : "Envio sem comprovante",
+      Situação: p.stage === "na_base" ? "Na base" : p.stage === "conferencia_legado" ? "Legado" : p.stage === "devolvido_transportadora" ? `Devolvido à ${CARRIERS.find((c) => c.id === p.carrier)?.name ?? p.carrier}` : confirmedSoc(p) ? "SOC com comprovante" : "Envio sem comprovante",
       Cidade: p.district?.trim() || "Cidade não informada", "Peso (kg)": p.weight_kg ?? "",
       Recebimento: date(receivedDate(p)), "Origem da data": p.stage === "conferencia_legado" ? "Legado — não inferido" : p.received_at ? "received_at" : p.stage === "na_base" ? "created_at (fallback)" : "Sem data de recebimento",
-      "SOC confirmado em": confirmedSoc(p) ? date(p.sent_at) : "", "Comprovante SOC": p.confirmed_import_id ?? "",
+      "SOC confirmado em": confirmedSoc(p) ? date(p.sent_at) : "", "Devolvido à transportadora em": p.stage === "devolvido_transportadora" ? date(p.sent_at) : "", "Comprovante SOC": p.confirmed_import_id ?? "",
       "Recebido no período": receivedIds.has(p.id) ? "Sim" : "Não",
       "SOC no período": sentIds.has(p.id) ? "Sim" : "Não",
       "Idade na base (dias)": p.stage === "na_base" ? Number((ageDays(p, r.now) ?? 0).toFixed(2)) : "",
@@ -130,6 +136,7 @@ export function reportSheets(r: Report) {
       { Critério: "Fonte", Valor: "Somente packages ativos. PNR excluído. Estoque/legado/distribuições são estado atual, sem corte de período." },
       { Critério: "Entrada", Valor: "received_at; created_at somente como fallback em na_base. Legado não recebe data inferida." },
       { Critério: "SOC", Valor: "stage enviado_soc e confirmed_import_id não nulo; fluxo exige sent_at no período." },
+      { Critério: "Devolução à transportadora", Valor: "stage devolvido_transportadora (Total Express/iMile), marcado por ação explícita; não entra em SOC nem em estoque." },
       { Critério: "Campos opcionais", Valor: "Cidade e peso" },
       { Critério: "Idade com fallback", Valor: r.fallback.length },
       { Critério: "SOC comprovado sem data (fora do fluxo)", Valor: r.undatedSoc },

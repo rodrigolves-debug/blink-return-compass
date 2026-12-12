@@ -171,6 +171,7 @@ export type Database = {
           created_by_email: string | null
           district: string | null
           id: string
+          in_trip: boolean | null
           notes: string | null
           received_at: string | null
           received_by_email: string | null
@@ -198,6 +199,7 @@ export type Database = {
           created_by_email?: string | null
           district?: string | null
           id?: string
+          in_trip?: boolean | null
           notes?: string | null
           received_at?: string | null
           received_by_email?: string | null
@@ -224,6 +226,7 @@ export type Database = {
           created_by_email?: string | null
           district?: string | null
           id?: string
+          in_trip?: boolean | null
           notes?: string | null
           received_at?: string | null
           received_by_email?: string | null
@@ -422,6 +425,7 @@ export type Database = {
           city: string
           code: string
           id: string
+          in_trip: boolean | null
           scanned_at: string
           scanned_by: string
           scanned_by_email: string
@@ -435,6 +439,7 @@ export type Database = {
           city: string
           code: string
           id?: string
+          in_trip?: boolean | null
           scanned_at?: string
           scanned_by?: string
           scanned_by_email?: string
@@ -447,6 +452,7 @@ export type Database = {
           city?: string
           code?: string
           id?: string
+          in_trip?: boolean | null
           scanned_at?: string
           scanned_by?: string
           scanned_by_email?: string
@@ -463,7 +469,9 @@ export type Database = {
           id: string
           kind: string
           label: string
+          notes: string | null
           package_count: number
+          reference: string | null
         }
         ComputedFields: never
         Insert: {
@@ -474,7 +482,9 @@ export type Database = {
           id?: string
           kind?: string
           label: string
+          notes?: string | null
           package_count?: number
+          reference?: string | null
         }
         Update: {
           carrier?: Database["public"]["Enums"]["carrier"]
@@ -484,7 +494,9 @@ export type Database = {
           id?: string
           kind?: string
           label?: string
+          notes?: string | null
           package_count?: number
+          reference?: string | null
         }
         Relationships: []
       }
@@ -654,6 +666,15 @@ export type Database = {
       finalize_receiving_caf: { Args: { p_trip: string }; Returns: string }
       is_team_member: { Args: { _uid: string }; Returns: boolean }
       join_team: { Args: { p_code?: string }; Returns: boolean }
+      return_to_carrier: {
+        Args: {
+          p_carrier: Database["public"]["Enums"]["carrier"]
+          p_ids: string[]
+          p_notes: string
+          p_reference: string
+        }
+        Returns: Json
+      }
       scan_receiving_caf: {
         Args: {
           p_city: string
@@ -667,7 +688,11 @@ export type Database = {
     Enums: {
       carrier: "shopee" | "imile" | "total_express"
       pkg_category: "avaria" | "duplicado" | "pudo" | "devolucao"
-      pkg_stage: "na_base" | "enviado_soc" | "conferencia_legado"
+      pkg_stage:
+        | "na_base"
+        | "enviado_soc"
+        | "conferencia_legado"
+        | "devolvido_transportadora"
       pkg_status: "pendente" | "devolvido"
     }
     CompositeTypes: {
@@ -798,7 +823,12 @@ export const Constants = {
     Enums: {
       carrier: ["shopee", "imile", "total_express"],
       pkg_category: ["avaria", "duplicado", "pudo", "devolucao"],
-      pkg_stage: ["na_base", "enviado_soc", "conferencia_legado"],
+      pkg_stage: [
+        "na_base",
+        "enviado_soc",
+        "conferencia_legado",
+        "devolvido_transportadora",
+      ],
       pkg_status: ["pendente", "devolvido"],
     },
   },

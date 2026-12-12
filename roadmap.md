@@ -26,3 +26,10 @@
 - [x] Adicionar código da equipe ao cadastro e liberar a equipe com validação protegida; bloqueio antes dos carregamentos e telas verificadas.
 - [x] Garantir autoria por e-mail nos novos eventos; 109 testes passaram, cadastro/código simulados e painel/histórico com conta real verificados, sem criar conta ou dados de teste.
 - [x] Pesquisa em lote de AWBs no Histórico com resumo, não encontrados e exportação XLSX; somente leitura.
+
+- [x] Registrar pacotes fora da viagem com sinal e som próprios e coluna "Está na viagem?" nas planilhas.
+- [x] Sons e luzes distintos por evento (recebido, fora da viagem, duplicado, erro) em Recebimento e Devoluções, com aviso de áudio bloqueado.
+- [x] Pesquisa em lote com todos os dados do pacote e da CAF, "Não informado" e detalhes sem corte.
+- [x] Devolução final à Total Express/iMile por ação explícita em lote; Shopee segue pela folha SOC importada.
+- [ ] Ouvir os sons em um aparelho real e fazer a primeira devolução final real; a verificação usou respostas simuladas e um teste no banco desfeito ao final, sem gravar dados.
+

@@ -1,9 +1,10 @@
 import * as XLSX from "xlsx";
 import Papa from "papaparse";
+import { tripColumns } from "./scan-signal";
 
 export type Carrier = "shopee" | "imile" | "total_express";
 export type Category = "avaria" | "duplicado" | "pudo" | "devolucao";
-export type Stage = "na_base" | "enviado_soc" | "conferencia_legado";
+export type Stage = "na_base" | "enviado_soc" | "conferencia_legado" | "devolvido_transportadora";
 
 export const CARRIERS: { id: Carrier; name: string; codeLabel: string; hint: string }[] = [
   { id: "shopee", name: "Shopee", codeLabel: "BR", hint: "Ex.: BR262880476196E" },
@@ -26,7 +27,20 @@ export const STAGES: Record<Stage, string> = {
   na_base: "Na base",
   enviado_soc: "Enviado ao SOC",
   conferencia_legado: "Em conferência (legado)",
+  devolvido_transportadora: "Devolvido à transportadora",
 };
+
+/** Kind dos registros de devolução final em return_batches. */
+export const CARRIER_RETURN_KIND = "devolucao_transportadora";
+/** Saiu da base em definitivo: Shopee vai ao SOC (só com folha importada); Total Express e iMile recebem devolução explícita. */
+export const leftBase = (stage: Stage) => stage === "enviado_soc" || stage === "devolvido_transportadora";
+/** Nome da devolução final de cada transportadora. */
+export function finalReturnName(carrier: Carrier) {
+  return carrier === "shopee" ? "Enviado ao SOC (Simões Filho)" : `Devolvido à ${CARRIERS.find((c) => c.id === carrier)?.name ?? carrier}`;
+}
+export function stageLabel(stage: Stage, carrier: Carrier) {
+  return stage === "devolvido_transportadora" ? finalReturnName(carrier) : STAGES[stage];
+}
 
 /** Journey Type printed on the SOC sheet. Every category goes on the sheet. */
 export function journeyType(c: Category): string {
@@ -76,10 +90,14 @@ export type PackageRow = {
   shipment_id: string | null;
   batch_id: string | null;
   confirmed_import_id?: string | null;
+  /** true = AWB em CAF confirmada na bipagem; false = fora da viagem; null = sem romaneio. */
+  in_trip?: boolean | null;
+  /** Registro da saída da base (devolução final ou lote antigo). */
+  shipment?: { label: string; reference: string | null; kind: string } | null;
 };
 
 export const PKG_COLS =
-  "id,code,carrier,category,stage,district,weight_kg,notes,caf,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id,confirmed_import_id";
+  "id,code,carrier,category,stage,district,weight_kg,notes,caf,created_at,created_by_email,received_at,sent_at,sent_by_email,shipment_id,batch_id,confirmed_import_id,in_trip,shipment:return_batches!packages_shipment_id_fkey(label,reference,kind)";
 
 const ORDER: Category[] = ["pudo", "devolucao", "duplicado", "avaria"];
 
@@ -98,8 +116,8 @@ export function sheetRows(pkgs: Pick<PackageRow, "code" | "category" | "district
 }
 
 /** Total Express sheet model: AWB, CAF, OBSERVAÇÃO. */
-export function totalSheetRows<P extends Pick<PackageRow, "code" | "caf" | "notes" | "created_at"> & { received_at?: string | null }>(pkgs: P[], cafColumns?: (p: P) => Record<string, string>) {
-  return [...pkgs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => cafColumns ? { AWB: p.code, ...cafColumns(p), "OBSERVAÇÃO": p.notes ?? "" } : { AWB: p.code, CAF: p.caf ?? "", "OBSERVAÇÃO": p.notes ?? "" });
+export function totalSheetRows<P extends Pick<PackageRow, "code" | "caf" | "notes" | "created_at"> & { received_at?: string | null; in_trip?: boolean | null }>(pkgs: P[], cafColumns?: (p: P) => Record<string, string>) {
+  return [...pkgs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((p) => ({ ...(cafColumns ? { AWB: p.code, ...cafColumns(p) } : { AWB: p.code, CAF: p.caf ?? "" }), "OBSERVAÇÃO": p.notes ?? "", ...tripColumns(p.in_trip) }));
 }
 
 export function fmtDate(iso: string) {
@@ -124,14 +142,17 @@ export function fullRows(pkgs: PackageRow[]) {
     Código: p.code,
     Transportadora: CARRIERS.find((c) => c.id === p.carrier)?.name ?? p.carrier,
     Categoria: CATEGORIES.find((c) => c.id === p.category)?.name ?? p.category,
-    Etapa: STAGES[p.stage],
+    Etapa: stageLabel(p.stage, p.carrier),
     Cidade: p.district ?? "",
     "Peso (kg)": p.weight_kg ?? "",
     Observação: p.notes ?? "",
     "Recebido na base": p.received_at ? fmtDate(p.received_at) : "",
     "Bipado por": p.created_by_email ?? "",
-    "Enviado ao SOC": p.sent_at ? fmtDate(p.sent_at) : "",
-    "Enviado por": p.sent_by_email ?? "",
+    ...tripColumns(p.in_trip),
+    "Devolução final": leftBase(p.stage) ? finalReturnName(p.carrier) : "Não — na base",
+    "Devolução final em": leftBase(p.stage) && p.sent_at ? fmtDate(p.sent_at) : "",
+    "Devolução final por": leftBase(p.stage) ? p.sent_by_email ?? "" : "",
+    "Folha/comprovante": p.stage === "devolvido_transportadora" ? p.shipment?.reference ?? "" : p.confirmed_import_id ? "Folha SOC importada" : "",
   }));
 }
 
@@ -216,6 +237,7 @@ export function checkSheet(lines: SheetLine[], pkgs: PackageRow[], carrier: Carr
     const matches = same.filter((p) => journeyType(p.category) === l.journey);
     const p = matches[0];
     if (matches.length !== 1 || !p) return fail("divergencia", "Journey Type divergente ou pacote ambíguo");
+    if (p.stage === "devolvido_transportadora") return fail("divergencia", "Já devolvido à transportadora; não será alterado", p);
     if (p.stage === "conferencia_legado") return fail("legado", "Registro antigo preservado, sem baixa", p);
     if (p.stage === "enviado_soc") return fail(p.confirmed_import_id ? "enviado" : "sem_comprovante", p.confirmed_import_id ? "Já confirmado; não será alterado" : "Envio anterior sem prova; esta folha poderá comprová-lo", p);
     return fail("na_base", "Será confirmado somente após confirmar a importação", p);

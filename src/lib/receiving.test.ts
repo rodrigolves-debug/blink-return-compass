@@ -49,12 +49,12 @@ describe("Recebimento independente", () => {
     const rows = [row({ carrier: "imile", code: "000123" }), row({ id: "2", carrier: "imile", code: "000124" }), row({ id: "3", city: "Canudos" })];
     const sheets = receivingSheets(rows);
     expect(sheets[0]?.name).toBe("Resumo por cidade");
-    expect(sheets[0]?.rows).toContainEqual({ Transportadora: "iMile", Cidade: "Antas", "Quantidade de pacotes": 2 });
+    expect(sheets[0]?.rows).toContainEqual({ Transportadora: "iMile", Cidade: "Antas", "Quantidade de pacotes": 2, "Fora da viagem": 0 });
     expect(sheets.map((s) => s.name)).toEqual(["Resumo por cidade", "Antas", "Canudos", "Volume por período", "Critérios"]);
     expect(sheets[1]?.rows).toHaveLength(2);
     expect(sheets[2]?.rows).toHaveLength(1);
     expect(sheets[2]?.rows[0]).toMatchObject({ No: 1, Cidade: "Canudos" });
-    expect(sheets[1]?.rows[0]).toEqual({ No: 1, Transportadora: "iMile", Cidade: "Antas", "Código BR/AWB/Código": "000123", "Data e horário da bipagem": "23/11/2026, 00:00:01", "Bipado por": "analista@example.test" });
+    expect(sheets[1]?.rows[0]).toEqual({ No: 1, Transportadora: "iMile", Cidade: "Antas", "Código BR/AWB/Código": "000123", "Data e horário da bipagem": "23/11/2026, 00:00:01", "Bipado por": "analista@example.test", "Está na viagem?": "Sem romaneio", Sinalização: "" });
   });
   it("estado vazio não inventa volumes", () => {
     expect(receivingSummary([], "day")).toEqual({ total: 0, timeline: [], cities: [] });
@@ -64,5 +64,13 @@ describe("Recebimento independente", () => {
     expect(filterReceiving(rows, filters).map((r) => r.id)).toEqual(["1"]);
     expect(receivingSummary(rows, "day").total).toBe(1);
     expect(receivingSheets(rows)[1]?.rows).toHaveLength(1);
+  });
+  it("exporta Está na viagem? com SIM/NÃO, destaca os NÃO e lista os fora da viagem em aba própria", () => {
+    const rows = [row({ carrier: "total_express", code: "AMZ1TX", in_trip: true }), row({ id: "2", carrier: "total_express", code: "AMZ2TX", in_trip: false }), row({ id: "3", code: "BR9", in_trip: null })];
+    const sheets = receivingSheets(rows);
+    expect(sheets.map((s) => s.name)).toEqual(["Resumo por cidade", "Antas", "Fora da viagem", "Volume por período", "Critérios"]);
+    expect((sheets[1]?.rows as Record<string, unknown>[]).map((r) => [r["Código BR/AWB/Código"], r["Está na viagem?"], r["Sinalização"]])).toEqual([["AMZ1TX", "SIM", ""], ["AMZ2TX", "NÃO", "FORA DA VIAGEM"], ["BR9", "Sem romaneio", ""]]);
+    expect(sheets[2]?.rows).toEqual([expect.objectContaining({ "Código BR/AWB/Código": "AMZ2TX", "Está na viagem?": "NÃO", Sinalização: "FORA DA VIAGEM" })]);
+    expect(sheets[0]?.rows).toContainEqual({ Transportadora: "Total Express", Cidade: "Antas", "Quantidade de pacotes": 2, "Fora da viagem": 1 });
   });
 });

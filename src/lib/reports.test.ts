@@ -74,4 +74,14 @@ describe("fontes de Relatórios", () => {
     const r = buildReport([pkg("1"), pkg("2", { carrier: "imile" })], { ...filters, carrier: "shopee" }, now);
     const sheets = reportSheets(r); expect(sheets.find((s) => s.name === "Resumo")?.rows[0]).toEqual({ Indicador: "Recebidos no período", Valor: 1 }); expect(sheets.find((s) => s.name === "Pacotes ativos")?.rows).toHaveLength(1);
   });
+  it("devolvido à transportadora sai do estoque e não entra nos totais SOC", () => {
+    const r = buildReport([pkg("1"), pkg("2", { carrier: "total_express", stage: "devolvido_transportadora", sent_at: now.toISOString() }), pkg("3", { carrier: "imile", stage: "devolvido_transportadora", sent_at: "2026-01-01T12:00:00Z" })], filters, now);
+    expect(r.base.map((p) => p.id)).toEqual(["1"]);
+    expect(r.soc).toHaveLength(0); expect(r.sent).toHaveLength(0);
+    expect(r.returned.map((p) => p.id)).toEqual(["2", "3"]);
+    expect(r.returnedPeriod.map((p) => p.id)).toEqual(["2"]);
+    expect(r.carriers.map((c) => [c.name, c.base, c.returned])).toEqual([["Shopee", 1, 0], ["iMile", 0, 1], ["Total Express", 0, 1]]);
+    const active = reportSheets(r).find((s) => s.name === "Pacotes ativos")?.rows as Record<string, unknown>[];
+    expect(active.map((x) => x["Situação"])).toEqual(["Na base", "Devolvido à Total Express", "Devolvido à iMile"]);
+  });
 });

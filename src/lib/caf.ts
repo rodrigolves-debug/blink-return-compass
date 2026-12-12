@@ -8,9 +8,6 @@ export type CafItem = z.infer<typeof cafItemSchema>;
 export type CafSource = z.infer<typeof cafSourceSchema>;
 export const cafDocumentSchema = z.object({ sources: z.array(cafSourceSchema).min(1).max(100) });
 export function isCafAwb(raw: string) { return /^[A-Z][A-Z0-9-]{2,59}$/.test(normalizeCode(raw)); }
-export function cafFeedback(status: "success" | "invalid" | "outside" | "duplicate" | "city" | "closed") {
-  return { success: status === "success", error: status !== "success" && status !== "outside", warning: status === "outside" };
-}
 export function validateCafSources(sources: readonly CafSource[]): string | null {
   const items = sources.flatMap((s) => s.items);
   if (!items.length) return "Nenhum AWB encontrado. Revise as CAFs.";
@@ -71,7 +68,7 @@ export function parseCafRows(filename: string, rows: readonly (readonly unknown[
 }
 
 export const NO_CAF = "Sem dados CAF";
-export const cafLinkSchema = z.object({ awb: z.string(), caf: z.string().nullish(), city: z.string().nullish(), recipient: z.string().nullish(), address: z.string().nullish(), weight: z.string().nullish(), description: z.string().nullish(), type: z.string().nullish(), service: z.string().nullish(), extra: z.array(z.object({ field: z.string(), value: z.string() })).nullish(), trip: z.string().nullish(), received_at: z.string().nullish(), received_by: z.string().nullish() });
+export const cafLinkSchema = z.object({ awb: z.string(), caf: z.string().nullish(), city: z.string().nullish(), recipient: z.string().nullish(), address: z.string().nullish(), weight: z.string().nullish(), description: z.string().nullish(), type: z.string().nullish(), service: z.string().nullish(), extra: z.array(z.object({ field: z.string(), value: z.string() })).nullish(), shipper: z.string().nullish(), route: z.string().nullish(), invoice: z.string().nullish(), postcode: z.string().nullish(), observation: z.string().nullish(), trip: z.string().nullish(), received_at: z.string().nullish(), received_by: z.string().nullish() });
 export type CafLink = z.infer<typeof cafLinkSchema>;
 /** Descrição do produto: campo próprio, senão campo extra Produto/Descrição/Conteúdo; nunca inventa. */
 export function cafDescription(l: CafLink) {

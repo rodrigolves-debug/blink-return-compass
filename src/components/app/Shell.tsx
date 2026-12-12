@@ -16,7 +16,7 @@ const NAV = [
     { to: "/etiquetas", label: "Etiquetas", icon: Tags },
   ] },
   { group: "Movimentação", items: [
-    { to: "/envio", label: "Gerar folha", icon: FileDown },
+    { to: "/envio", label: "Folha e devolução final", icon: FileDown },
     { to: "/conferencia", label: "Importar SOC", icon: FileUp },
     { to: "/historico", label: "Histórico", icon: History },
   ] },

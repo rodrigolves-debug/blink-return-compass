@@ -1,32 +1,46 @@
 import { useEffect, useRef, useState } from "react";
+import { SIGNALS, type ScanSignal } from "@/lib/scan-signal";
 
+export type SoundStatus = "on" | "off" | "blocked" | "unsupported";
+
+/** Som da bipagem. `status` só é "on" quando o navegador liberou o áudio de verdade. */
 export function useReceivingSound() {
   const audio = useRef<AudioContext | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [ready, setReady] = useState(false);
+  const [supported, setSupported] = useState(true);
   async function activate() {
     try {
-      if (!audio.current) audio.current = new AudioContext();
-      if (audio.current.state === "suspended") await audio.current.resume();
+      if (!audio.current) {
+        const Ctx = globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) { setSupported(false); return; }
+        const ctx = new Ctx();
+        ctx.onstatechange = () => setReady(ctx.state === "running");
+        audio.current = ctx;
+      }
+      if (audio.current.state !== "running") await audio.current.resume();
       setReady(audio.current.state === "running");
     } catch { setReady(false); }
   }
-  function play(success: boolean) {
+  function play(signal: ScanSignal) {
     const ctx = audio.current;
     if (!enabled || !ctx || ctx.state !== "running") return;
-    for (let i = 0; i < (success ? 1 : 2); i++) {
-      const start = ctx.currentTime + i * 0.26;
+    const { wave, tones } = SIGNALS[signal];
+    for (const tone of tones) {
+      const start = ctx.currentTime + tone.at;
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
-      oscillator.frequency.value = success ? 880 : 220;
+      oscillator.type = wave;
+      oscillator.frequency.value = tone.freq;
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.55, start + 0.01);
-      gain.gain.setValueAtTime(0.55, start + 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.20);
+      gain.gain.exponentialRampToValueAtTime(0.6, start + 0.01);
+      gain.gain.setValueAtTime(0.6, start + tone.dur - 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.dur);
       oscillator.connect(gain); gain.connect(ctx.destination);
-      oscillator.start(start); oscillator.stop(start + 0.22);
+      oscillator.start(start); oscillator.stop(start + tone.dur + 0.02);
     }
   }
   useEffect(() => () => { void audio.current?.close(); }, []);
-  return { enabled, ready, activate, play, toggle: () => { if (!enabled || ready) setEnabled((v) => !v); void activate(); } };
+  const status: SoundStatus = !supported ? "unsupported" : !enabled ? "off" : ready ? "on" : "blocked";
+  return { enabled, ready, status, activate, play, toggle: () => { if (!enabled || ready) setEnabled((v) => !v); void activate(); } };
 }

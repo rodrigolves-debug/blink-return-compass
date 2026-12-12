@@ -19,7 +19,7 @@ describe("consulta em lote do Histórico", () => {
     expect(mocks.rpc.mock.calls[0]?.[0]).toBe("caf_awb_details");
     expect(mocks.insert).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
-    expect(r.summary).toEqual({ searched: 400, found: 0, missing: 400, records: 0 });
+    expect(r.summary).toEqual({ searched: 400, found: 0, missing: 400, records: 0, outside: 0 });
   });
   it("propaga erro de leitura em vez de mostrar resultado parcial", async () => {
     mocks.range.mockResolvedValue({ data: null, error: new Error("falha") });

@@ -68,17 +68,17 @@ describe("persistência e consultas de Recebimento", () => {
     if (!resolve) throw new Error("resolução ausente");
     resolve({ duplicate: false, row });
     await pending;
-    expect(beep.mock.calls).toEqual([[true]]);
+    expect(beep.mock.calls).toEqual([["ok"]]);
   });
   it("duplicado toca erro, nunca sucesso", async () => {
     const beep = vi.fn();
     await submitReceiving(input, beep, async () => ({ duplicate: true, row }));
-    expect(beep.mock.calls).toEqual([[false]]);
+    expect(beep.mock.calls).toEqual([["duplicate"]]);
   });
   it("falha toca erro uma vez e preserva a leitura para nova tentativa", async () => {
     const beep = vi.fn();
     await expect(submitReceiving(input, beep, async () => { throw new Error("rede"); })).rejects.toThrow("rede");
-    expect(beep.mock.calls).toEqual([[false]]);
+    expect(beep.mock.calls).toEqual([["error"]]);
     expect(input.code).toBe(" br 001 ");
   });
 });

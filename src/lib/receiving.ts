@@ -1,8 +1,9 @@
 import type { Carrier } from "./returns";
 import { CARRIERS, normalizeCode, validateCode } from "./returns";
 import type { Tables } from "@/integrations/supabase/types";
+import { OUTSIDE, tripColumns } from "./scan-signal";
 
-export type ReceivingScan = Omit<Tables<"receiving_scans">, "archived_at" | "archive_reason"> & { archived_at?: string | null; archive_reason?: string | null };
+export type ReceivingScan = Omit<Tables<"receiving_scans">, "archived_at" | "archive_reason" | "in_trip"> & { archived_at?: string | null; archive_reason?: string | null; in_trip?: boolean | null };
 export const RECEIVING_CITIES = ["Antas", "Canudos", "Sítio", "Novo Triunfo", "Pedro Alexandre", "Coronel", "Jeremoabo"] as const;
 export const RECEIVING_PERIODS = [{ id: "today", name: "Hoje" }, { id: "7", name: "7 dias" }, { id: "month", name: "Mês atual" }, { id: "all", name: "Todo período" }];
 export type ReceivingFilters = { carrier: Carrier | "all"; city: string; period: string; day: string; search?: string };
@@ -35,25 +36,26 @@ export function filterReceiving(rows: readonly ReceivingScan[], f: ReceivingFilt
 export function receivingSummary(rows: readonly ReceivingScan[], grouping: Grouping) {
   rows = rows.filter((r) => !r.archived_at);
   const periods = new Map<string, number>();
-  const cities = new Map<string, { carrier: Carrier; city: string; count: number }>();
+  const cities = new Map<string, { carrier: Carrier; city: string; count: number; outside: number }>();
   for (const r of rows) {
     const key = bahiaDay(r.scanned_at).slice(0, grouping === "year" ? 4 : grouping === "month" ? 7 : 10);
     periods.set(key, (periods.get(key) ?? 0) + 1);
     const cityKey = `${r.carrier}:${r.city}`;
     const existing = cities.get(cityKey);
-    cities.set(cityKey, { carrier: r.carrier, city: r.city, count: (existing?.count ?? 0) + 1 });
+    cities.set(cityKey, { carrier: r.carrier, city: r.city, count: (existing?.count ?? 0) + 1, outside: (existing?.outside ?? 0) + (r.in_trip === false ? 1 : 0) });
   }
   return { total: rows.length, timeline: [...periods].sort(([a], [b]) => a.localeCompare(b)).map(([period, count]) => ({ period, count })), cities: [...cities.values()].sort((a, b) => b.count - a.count || a.city.localeCompare(b.city)) };
 }
 export const carrierName = (carrier: Carrier) => CARRIERS.find((c) => c.id === carrier)?.name ?? carrier;
-/** Uma aba por cidade; `extra` acrescenta colunas (ex.: dados CAF da Total) a cada pacote. */
+/** Uma aba por cidade, com "Está na viagem?" em cada pacote e uma aba só com os fora da viagem; `extra` acrescenta colunas (ex.: dados CAF da Total) a cada pacote. */
 export function receivingSheets(rows: readonly ReceivingScan[], grouping: Grouping = "day", extra?: (r: ReceivingScan) => Record<string, string>) {
   rows = rows.filter((r) => !r.archived_at);
   const summary = receivingSummary(rows, grouping);
   const cities = [...new Set(rows.map((r) => r.city))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   return [
-    { name: "Resumo por cidade", rows: summary.cities.map((r) => ({ Transportadora: carrierName(r.carrier), Cidade: r.city, "Quantidade de pacotes": r.count })) },
-    ...cities.map((city) => ({ name: city, rows: rows.filter((r) => r.city === city).map((r, i) => ({ No: i + 1, Transportadora: carrierName(r.carrier), Cidade: r.city, "Código BR/AWB/Código": String(r.code), "Data e horário da bipagem": bahiaTime(r.scanned_at, true), "Bipado por": r.scanned_by_email, ...extra?.(r) })) })),
+    { name: "Resumo por cidade", rows: summary.cities.map((r) => ({ Transportadora: carrierName(r.carrier), Cidade: r.city, "Quantidade de pacotes": r.count, "Fora da viagem": r.outside })) },
+    ...cities.map((city) => ({ name: city, rows: rows.filter((r) => r.city === city).map((r, i) => ({ No: i + 1, Transportadora: carrierName(r.carrier), Cidade: r.city, "Código BR/AWB/Código": String(r.code), "Data e horário da bipagem": bahiaTime(r.scanned_at, true), "Bipado por": r.scanned_by_email, ...tripColumns(r.in_trip), ...extra?.(r) })) })),
+    ...(rows.some((r) => r.in_trip === false) ? [{ name: "Fora da viagem", rows: rows.filter((r) => r.in_trip === false).map((r, i) => ({ No: i + 1, Transportadora: carrierName(r.carrier), Cidade: r.city, "Código BR/AWB/Código": String(r.code), "Data e horário da bipagem": bahiaTime(r.scanned_at, true), "Bipado por": r.scanned_by_email, "Está na viagem?": "NÃO", Sinalização: OUTSIDE })) }] : []),
     { name: "Volume por período", rows: summary.timeline.map((r) => ({ [grouping === "day" ? "Dia" : grouping === "month" ? "Mês" : "Ano"]: r.period, "Quantidade de pacotes": r.count })) },
     { name: "Critérios", rows: [{ Origem: "Recebimento independente; não somado a Devoluções, PUDO ou SOC", Fuso: "America/Bahia" }] },
   ];

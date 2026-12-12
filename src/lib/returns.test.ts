@@ -130,6 +130,38 @@ describe("arquivos de importação", () => {
 describe("folha Total Express", () => {
   it("usa colunas AWB, CAF e OBSERVAÇÃO", async () => {
     const { totalSheetRows } = await import("./returns");
-    expect(totalSheetRows([{ code: "INTT102227394TX", caf: "24458800", notes: null, created_at: "2026-11-25T10:00:00Z" }])).toEqual([{ AWB: "INTT102227394TX", CAF: "24458800", "OBSERVAÇÃO": "" }]);
+    expect(totalSheetRows([{ code: "INTT102227394TX", caf: "24458800", notes: null, created_at: "2026-11-25T10:00:00Z" }])).toEqual([{ AWB: "INTT102227394TX", CAF: "24458800", "OBSERVAÇÃO": "", "Está na viagem?": "Sem romaneio", Sinalização: "" }]);
+  });
+});
+
+describe("devolução final à transportadora", () => {
+  it("cada transportadora tem o próprio destino: Shopee é SOC, Total Express e iMile são devolução à transportadora", async () => {
+    const { finalReturnName, stageLabel, leftBase } = await import("./returns");
+    expect(finalReturnName("shopee")).toBe("Enviado ao SOC (Simões Filho)");
+    expect(finalReturnName("total_express")).toBe("Devolvido à Total Express");
+    expect(finalReturnName("imile")).toBe("Devolvido à iMile");
+    expect(stageLabel("devolvido_transportadora", "imile")).toBe("Devolvido à iMile");
+    expect(stageLabel("na_base", "imile")).toBe("Na base");
+    expect([leftBase("na_base"), leftBase("conferencia_legado"), leftBase("enviado_soc"), leftBase("devolvido_transportadora")]).toEqual([false, false, true, true]);
+  });
+  it("gerar folha ignora pacotes já devolvidos e nunca altera a etapa", () => {
+    const pkgs = [pkg("1", "A1", "devolucao", { carrier: "imile" }), pkg("2", "A2", "devolucao", { carrier: "imile", stage: "devolvido_transportadora" })];
+    const download = vi.fn();
+    expect(generateSheet(pkgs, download)).toBe(1);
+    expect(pkgs.map((p) => p.stage)).toEqual(["na_base", "devolvido_transportadora"]);
+  });
+  it("exportação mostra destino, data, responsável, comprovante e Está na viagem?", async () => {
+    const { fullRows } = await import("./returns");
+    const rows = fullRows([
+      pkg("1", "T1TX", "devolucao", { carrier: "total_express", stage: "devolvido_transportadora", sent_at: "2026-12-10T15:00:00Z", sent_by_email: "c@blink", in_trip: false, shipment: { label: "x", reference: "Manifesto 4521", kind: "devolucao_transportadora" } }),
+      pkg("2", "T2TX", "devolucao", { carrier: "total_express", in_trip: true }),
+    ]);
+    expect(rows[0]).toMatchObject({ Etapa: "Devolvido à Total Express", "Devolução final": "Devolvido à Total Express", "Devolução final por": "c@blink", "Folha/comprovante": "Manifesto 4521", "Está na viagem?": "NÃO", Sinalização: "FORA DA VIAGEM" });
+    expect(rows[0]?.["Devolução final em"]).not.toBe("");
+    expect(rows[1]).toMatchObject({ Etapa: "Na base", "Devolução final": "Não — na base", "Devolução final em": "", "Está na viagem?": "SIM", Sinalização: "" });
+  });
+  it("folha SOC nunca baixa um pacote já devolvido à transportadora", () => {
+    const r = checkSheet([{ row: 2, code: "A1", journey: "Return", raw: {} }], [pkg("1", "A1", "devolucao", { carrier: "imile", stage: "devolvido_transportadora" })], "imile");
+    expect(r[0]).toMatchObject({ result: "divergencia", detail: "Já devolvido à transportadora; não será alterado" });
   });
 });

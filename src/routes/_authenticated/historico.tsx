@@ -10,7 +10,7 @@ import { bahiaTime, carrierName } from "@/lib/receiving";
 import { packageEventEmail } from "@/lib/audit";
 import { BatchSearch } from "@/components/app/BatchSearch";
 import { Shell, headMeta } from "@/components/app/Shell";
-import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
+import { CARRIERS, PKG_COLS, RESULT_LABEL, STAGES, exportXlsx, fmtDate, normalizeCode, sheetRows, stageLabel, type Carrier, type CheckResult, type PackageRow, type Stage } from "@/lib/returns";
 
 export const Route = createFileRoute("/_authenticated/historico")({
   head: () => headMeta("Histórico — Blink Retornos", "Lotes de envio, conferências e linha do tempo de cada pacote."),
@@ -31,7 +31,7 @@ function Page() {
   async function downloadBatch(id: string, kind: string, date: string) {
     const { data, error } = await supabase.from("packages").select(PKG_COLS).eq(kind === "legado" ? "batch_id" : "shipment_id", id);
     if (error) { toast.error("Não foi possível baixar"); return; }
-    exportXlsx(`folha-${kind}-${date.slice(0, 10)}.xlsx`, [{ name: "Folha", rows: sheetRows(data as PackageRow[]) }]);
+    exportXlsx(`folha-${kind}-${date.slice(0, 10)}.xlsx`, [{ name: "Folha", rows: sheetRows(data as unknown as PackageRow[]) }]);
   }
   async function downloadImport(id: string, name: string) {
     const all = [];
@@ -64,8 +64,8 @@ function Page() {
           {batches.data?.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-t p-4 first:border-t-0">
               <div>
-                <div className="font-semibold">{b.label} {b.kind === "envio_soc" && <span className="text-xs text-muted-foreground">· Registro anterior sem comprovação por importação</span>} {b.kind === "legado" && <span className="ml-2 rounded-sm bg-accent px-1.5 py-0.5 text-xs text-accent-foreground">Folha antiga (antes da reestruturação)</span>}</div>
-                <div className="font-mono text-xs text-muted-foreground">{CARRIERS.find((c) => c.id === b.carrier)?.name} · {b.package_count} pacotes · {b.created_by_email}</div>
+                <div className="font-semibold">{b.label} {b.kind === "envio_soc" && <span className="text-xs text-muted-foreground">· Registro anterior sem comprovação por importação</span>} {b.kind === "devolucao_transportadora" && <span className="ml-2 rounded-sm bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">Devolução final à transportadora</span>} {b.kind === "legado" && <span className="ml-2 rounded-sm bg-accent px-1.5 py-0.5 text-xs text-accent-foreground">Folha antiga (antes da reestruturação)</span>}</div>
+                <div className="font-mono text-xs text-muted-foreground">{CARRIERS.find((c) => c.id === b.carrier)?.name} · {b.package_count} pacotes · {fmtDate(b.created_at)} · {b.created_by_email ?? "E-mail não registrado"}{b.reference ? ` · Folha/comprovante: ${b.reference}` : ""}{b.notes ? ` · ${b.notes}` : ""}</div>
               </div>
               <Button size="sm" variant="outline" onClick={() => downloadBatch(b.id, b.kind, b.created_at)}>Baixar</Button>
             </li>
@@ -102,16 +102,16 @@ function Timeline() {
     const c = normalizeCode(code);
     const { data: pk } = await supabase.from("packages").select("id").eq("code", c);
     const ids = (pk ?? []).map((p) => p.id);
-    const { data: scans } = await supabase.from("receiving_scans").select("scanned_at,city,carrier,scanned_by_email,archived_at,archive_reason").eq("code", c).order("scanned_at");
+    const { data: scans } = await supabase.from("receiving_scans").select("scanned_at,city,carrier,scanned_by_email,archived_at,archive_reason,in_trip").eq("code", c).order("scanned_at");
     const data = ids.length ? (await supabase.from("package_events").select("*").in("package_id", ids).order("created_at")).data : [];
     const events = (data ?? []).map((ev) => {
-      const s = ev.snapshot as { stage?: Stage; category?: string; archived_at?: string | null; created_by_email?: string; sent_by_email?: string };
+      const s = ev.snapshot as { stage?: Stage; carrier?: Carrier; in_trip?: boolean | null; category?: string; archived_at?: string | null; created_by_email?: string; sent_by_email?: string };
       const who = packageEventEmail({ action: ev.action, actor_email: ev.actor_email, snapshot: s });
-      const what = ev.action === "insert" ? `Bipado (${s.category})` : s.archived_at ? "Arquivado" : `Etapa: ${s.stage ? STAGES[s.stage] : "atualizado"}`;
+      const what = ev.action === "insert" ? `Bipado (${s.category})${s.in_trip === false ? " · FORA DA VIAGEM" : ""}` : s.archived_at ? "Arquivado" : `Etapa: ${s.stage ? (s.carrier ? stageLabel(s.stage, s.carrier) : STAGES[s.stage]) : "atualizado"}`;
       return { at: ev.created_at, text: `${what}${who ? ` · ${who}` : ""}` };
     });
     for (const scan of scans ?? []) {
-      events.push({ at: scan.scanned_at, text: `Recebimento · ${carrierName(scan.carrier)} · ${scan.city} · ${bahiaTime(scan.scanned_at)} · ${scan.scanned_by_email}` });
+      events.push({ at: scan.scanned_at, text: `Recebimento · ${carrierName(scan.carrier)} · ${scan.city} · ${bahiaTime(scan.scanned_at)} · ${scan.scanned_by_email}${scan.in_trip === false ? " · FORA DA VIAGEM" : ""}` });
       if (scan.archived_at) events.push({ at: scan.archived_at, text: `Recebimento arquivado · ${scan.archive_reason ?? ""}` });
     }
     setItems(events.sort((a, b) => a.at.localeCompare(b.at)));

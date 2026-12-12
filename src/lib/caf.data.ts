@@ -1,8 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { cafDocumentSchema, cafFeedback, cafLinkSchema, receivingCafColumns, type CafLink, type CafMatch } from "./caf";
+import { cafDocumentSchema, cafLinkSchema, receivingCafColumns, type CafLink, type CafMatch } from "./caf";
 import { normalizeCode } from "./returns";
+import { cafSignal, type ScanSignal } from "./scan-signal";
 
 export const cafTripsQuery = queryOptions({ queryKey: ["receiving", "caf-trips"], staleTime: 30000, queryFn: async () => {
   const rows = [];
@@ -25,15 +26,15 @@ export const cafDetailQuery = (id: string) => queryOptions({ queryKey: ["receivi
   }
   return { ...trip, sources: cafDocumentSchema.shape.sources.parse(trip.sources), matches };
 } });
-export const cafScanResultSchema = z.object({ status: z.enum(["success", "invalid", "outside", "duplicate", "city", "closed"]), city: z.string().optional(), scan: z.object({ id: z.string(), code: z.string(), city: z.string(), scanned_at: z.string(), scanned_by_email: z.string() }).optional() });
+export const cafScanResultSchema = z.object({ status: z.enum(["success", "invalid", "outside", "duplicate", "city", "closed"]), city: z.string().optional(), scan: z.object({ id: z.string(), code: z.string(), city: z.string(), scanned_at: z.string(), scanned_by_email: z.string(), in_trip: z.boolean().nullish() }).optional() });
 export async function scanCaf(trip: string, code: string, city: string, scanner: string) {
   const { data, error } = await supabase.rpc("scan_receiving_caf", { p_trip: trip, p_code: code, p_city: city, p_scanner: scanner });
   if (error) throw error;
   return cafScanResultSchema.parse(data);
 }
-export async function submitCaf(trip: string, code: string, city: string, scanner: string, feedback: (success: boolean) => void, persist = scanCaf) {
-  try { const result = await persist(trip, code, city, scanner); feedback(cafFeedback(result.status).success); return result; }
-  catch (error) { feedback(false); throw error; }
+export async function submitCaf(trip: string, code: string, city: string, scanner: string, feedback: (signal: ScanSignal) => void, persist = scanCaf) {
+  try { const result = await persist(trip, code, city, scanner); feedback(cafSignal(result.status)); return result; }
+  catch (error) { feedback("error"); throw error; }
 }
 export async function fetchCafLinks(codes: readonly string[]): Promise<Map<string, CafLink>> {
   const unique = [...new Set(codes.map(normalizeCode).filter(Boolean))];

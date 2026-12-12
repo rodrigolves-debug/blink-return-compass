@@ -27,7 +27,7 @@ describe("vínculo CAF ↔ AWB", () => {
   });
   it("folha Total inclui as colunas CAF com as operacionais", async () => {
     const { totalSheetRows } = await import("./returns");
-    const rows = totalSheetRows([{ code: "A1", caf: null, notes: "obs", created_at: "2026-01-01" }], () => ({ CAF: "9", Cidade: "Uauá" }));
-    expect(rows[0]).toEqual({ AWB: "A1", CAF: "9", Cidade: "Uauá", "OBSERVAÇÃO": "obs" });
+    const rows = totalSheetRows([{ code: "A1", caf: null, notes: "obs", created_at: "2026-01-01", in_trip: false }], () => ({ CAF: "9", Cidade: "Uauá" }));
+    expect(rows[0]).toEqual({ AWB: "A1", CAF: "9", Cidade: "Uauá", "OBSERVAÇÃO": "obs", "Está na viagem?": "NÃO", Sinalização: "FORA DA VIAGEM" });
   });
 });

@@ -79,9 +79,10 @@ function ReportsPage() {
       </div>
     </div>
     <p className="text-xs text-muted-foreground">Fluxo: {filters.period === "all" ? "todo período" : `${report.start.toLocaleDateString("pt-BR")} a ${now.toLocaleDateString("pt-BR")}`} · Estoque, legado e distribuições: situação atual, sem corte de período. Arquivados ficam fora. Atualizado em {fmtDate(new Date(dataUpdatedAt).toISOString())}.</p>
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Indicadores operacionais">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Indicadores operacionais">
       <Stat label="Recebidos no período" value={num(report.received.length)} />
       <Stat label="SOC confirmado no período" value={num(report.sent.length)} tone="dark" />
+      <Stat label="Devolvidos à Total Express/iMile no período" value={num(report.returnedPeriod.length)} />
       <Stat label="Na base agora" value={num(report.base.length)} />
       <Stat label="Na base há mais de 3 dias" value={num(report.old3.length)} tone={report.old3.length ? "accent" : undefined} />
       <Stat label="Legado aguardando conferência" value={num(report.legacy.length)} />

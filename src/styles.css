@@ -64,6 +64,8 @@
   --color-chart-5: var(--chart-5);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-outside: var(--outside);
+  --color-outside-foreground: var(--outside-foreground);
   --color-success-foreground: var(--success-foreground);
   --color-cat-devolucao: var(--cat-devolucao);
   --color-cat-pudo: var(--cat-pudo);
@@ -102,6 +104,8 @@
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.55 0.12 155);
   --warning: oklch(0.73 0.16 90);
+  --outside: oklch(0.5 0.21 305);
+  --outside-foreground: oklch(0.99 0 0);
   --success-foreground: oklch(0.98 0 0);
   --border: oklch(0.9 0.015 250);
   --input: oklch(0.88 0.015 250);
@@ -150,3 +154,6 @@
 }
 @keyframes flash-in { from { background-color: color-mix(in oklab, var(--accent) 35%, transparent); } to { background-color: transparent; } }
 @utility animate-flash { animation: flash-in 1.4s ease-out; }
+
+@keyframes signal-pop { 0% { transform: scale(0.985); filter: brightness(1.35); } 100% { transform: scale(1); filter: none; } }
+@utility animate-signal { animation: signal-pop 0.45s ease-out; }

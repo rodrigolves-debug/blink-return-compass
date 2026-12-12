@@ -1,0 +1,1 @@
+ALTER TYPE public.pkg_stage ADD VALUE IF NOT EXISTS 'devolvido_transportadora';

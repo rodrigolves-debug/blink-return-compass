@@ -16,8 +16,9 @@ describe("Conferência CAF atômica", () => {
     const pending = submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, persist);
     expect(beep).not.toHaveBeenCalled();
     if (!resolve) throw Error("fixture"); resolve({ status: "success" }); await pending;
-    expect(beep.mock.calls).toEqual([[true]]);
+    expect(beep.mock.calls).toEqual([["ok"]]);
   });
-  it("duplicidade retorna erro sonoro sem sucesso", async () => { const beep = vi.fn(); await submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, async () => ({ status: "duplicate" })); expect(beep.mock.calls).toEqual([[false]]); });
-  it("falha de persistência emite erro exatamente uma vez", async () => { const beep = vi.fn(); await expect(submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, async () => { throw Error("rede"); })).rejects.toThrow("rede"); expect(beep.mock.calls).toEqual([[false]]); });
+  it("duplicidade retorna erro sonoro sem sucesso", async () => { const beep = vi.fn(); await submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, async () => ({ status: "duplicate" })); expect(beep.mock.calls).toEqual([["duplicate"]]); });
+  it("AWB fora da viagem é registrada e toca o sinal próprio, não o de erro nem o de duplicado", async () => { const beep = vi.fn(); const r = await submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, async () => ({ status: "outside", scan: { id: "1", code: "AMZC190694232X", city: "Novo Triunfo", scanned_at: "2026-12-12T12:00:00Z", scanned_by_email: "a@blink", in_trip: false } })); expect(beep.mock.calls).toEqual([["outside"]]); expect(r.scan?.in_trip).toBe(false); });
+  it("falha de persistência emite erro exatamente uma vez", async () => { const beep = vi.fn(); await expect(submitCaf("trip", "AMZC190694232X", "Novo Triunfo", "scanner", beep, async () => { throw Error("rede"); })).rejects.toThrow("rede"); expect(beep.mock.calls).toEqual([["error"]]); });
 });

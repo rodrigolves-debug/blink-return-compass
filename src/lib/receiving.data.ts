@@ -2,8 +2,9 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { receivingBounds, validateReceiving, type ReceivingFilters, type ReceivingScan } from "./receiving";
 import { normalizeCode } from "./returns";
+import type { ScanSignal } from "./scan-signal";
 
-export const RECEIVING_COLUMNS = "id,carrier,city,code,scanned_at,scanned_by,scanned_by_email,scanner_id";
+export const RECEIVING_COLUMNS = "id,carrier,city,code,scanned_at,scanned_by,scanned_by_email,scanner_id,in_trip";
 export async function fetchReceiving(f: ReceivingFilters, all = false, signal?: AbortSignal) {
   const rows = new Map<string, ReceivingScan>();
   const { start, end } = receivingBounds(f);
@@ -44,13 +45,13 @@ export async function persistReceiving(input: ScanInput): Promise<{ duplicate: b
 }
 
 /** Sound is emitted exactly once, only after persistence or a known failure. */
-export async function submitReceiving(input: ScanInput, feedback: (success: boolean) => void, persist = persistReceiving) {
+export async function submitReceiving(input: ScanInput, feedback: (signal: ScanSignal) => void, persist = persistReceiving) {
   try {
     const result = await persist(input);
-    feedback(!result.duplicate);
+    feedback(result.duplicate ? "duplicate" : "ok");
     return result;
   } catch (error) {
-    feedback(false);
+    feedback("error");
     throw error;
   }
 }

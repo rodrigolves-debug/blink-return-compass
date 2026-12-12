@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { BATCH_LIMIT, NOT_FOUND, batchSheets, parseCodes, type BatchRow } from "@/lib/batch";
+import { BATCH_LIMIT, NOT_FOUND, NOT_INFORMED, batchSheets, parseCodes, type BatchRow } from "@/lib/batch";
+import { OUTSIDE } from "@/lib/scan-signal";
 import { searchBatch } from "@/lib/batch.data";
 import { bahiaDay } from "@/lib/receiving";
 import { exportXlsx } from "@/lib/returns";
@@ -16,11 +17,13 @@ export function BatchSearch() {
   const parsed = useMemo(() => parseCodes(text), [text]);
   const search = useMutation({ mutationFn: searchBatch, onError: () => toast.error("Não foi possível pesquisar. Tente de novo.") });
   const result = search.data;
+  const [open, setOpen] = useState<number | null>(null);
+  const detail = open === null ? undefined : result?.found[open];
   const columns = result?.found[0] ? (Object.keys(result.found[0]) as (keyof BatchRow)[]) : [];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (parsed.codes.length) search.mutate(parsed.codes);
+    if (parsed.codes.length) { setOpen(null); search.mutate(parsed.codes); }
   }
   function download() {
     if (result) exportXlsx(`pesquisa-awb-${bahiaDay(new Date())}.xlsx`, batchSheets(result));
@@ -34,7 +37,7 @@ export function BatchSearch() {
         <Textarea aria-label="Códigos AWB para pesquisar" value={text} onChange={(e) => setText(e.target.value)} rows={8} spellCheck={false} placeholder={"AMZC197311347TX\nINTT102227394TX\nBR262880476196E"} className="max-h-80 min-h-40 font-mono text-sm uppercase placeholder:normal-case" />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={!parsed.codes.length || search.isPending}>{search.isPending ? "Pesquisando…" : "Pesquisar todas"}</Button>
-          <Button type="button" variant="outline" disabled={!text && !result} onClick={() => { setText(""); search.reset(); }}>Limpar</Button>
+          <Button type="button" variant="outline" disabled={!text && !result} onClick={() => { setText(""); setOpen(null); search.reset(); }}>Limpar</Button>
           <p className="min-w-0 text-sm text-muted-foreground" aria-live="polite">
             {parsed.typed === 0 ? "Nenhum código colado." : `${parsed.codes.length} ${parsed.codes.length === 1 ? "código" : "códigos"} para pesquisar`}
             {parsed.duplicates > 0 && ` · ${parsed.duplicates} ${parsed.duplicates === 1 ? "repetido ignorado" : "repetidos ignorados"}`}
@@ -46,8 +49,8 @@ export function BatchSearch() {
       {result && (
         <div className="mt-5 space-y-4">
           <div className="grid gap-3 sm:flex sm:items-end sm:justify-between">
-            <dl className="grid grid-cols-3 gap-2 sm:w-full sm:max-w-md">
-              {([["Pesquisadas", result.summary.searched, ""], ["Encontradas", result.summary.found, "text-success"], ["Não encontradas", result.summary.missing, result.summary.missing ? "text-destructive" : ""]] as const).map(([label, n, tone]) => (
+            <dl className="grid grid-cols-2 gap-2 sm:w-full sm:max-w-xl sm:grid-cols-4">
+              {([["Pesquisadas", result.summary.searched, ""], ["Encontradas", result.summary.found, "text-success"], ["Não encontradas", result.summary.missing, result.summary.missing ? "text-destructive" : ""], ["Fora da viagem", result.summary.outside, result.summary.outside ? "text-outside" : ""]] as const).map(([label, n, tone]) => (
                 <div key={label} className="min-w-0 rounded-md border bg-background px-3 py-2">
                   <dt className="text-xs text-muted-foreground">{label}</dt>
                   <dd className={`text-xl font-bold tabular-nums ${tone}`}>{n}</dd>
@@ -68,14 +71,32 @@ export function BatchSearch() {
                     </thead>
                     <tbody>
                       {result.found.slice(0, SHOWN).map((r, i) => (
-                        <tr key={i} className="border-b last:border-b-0 odd:bg-background">
-                          {columns.map((c) => <td key={c} className={`max-w-72 truncate whitespace-nowrap px-2 py-1.5 ${c === "Código" ? "font-mono font-semibold" : ""}`} title={r[c]}>{r[c]}</td>)}
+                        <tr key={i} className={`border-b align-top last:border-b-0 ${r.Sinalização === OUTSIDE ? "bg-outside/10" : open === i ? "bg-accent/15" : "odd:bg-background"}`}>
+                          {columns.map((c) => <td key={c} className={`px-2 py-1.5 ${c === "Endereço completo" ? "min-w-72 max-w-md whitespace-normal break-words" : "max-w-72 truncate whitespace-nowrap"} ${r[c] === NOT_INFORMED ? "text-muted-foreground" : ""} ${c === "Sinalização" && r[c] === OUTSIDE ? "font-semibold text-outside" : ""}`} title={r[c]}>
+                            {c === "Código" ? <button type="button" className="font-mono font-semibold underline decoration-dotted underline-offset-2" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>{r[c]}</button> : r[c]}
+                          </td>)}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {result.found.length > SHOWN && <p className="mt-2 text-xs text-muted-foreground">Mostrando {SHOWN} de {result.found.length} registros. Exporte o XLSX para ver todos.</p>}
+                <p className="mt-2 text-xs text-muted-foreground">Toque em um código para ver todos os dados do registro sem cortes.{result.found.length > SHOWN ? ` Mostrando ${SHOWN} de ${result.found.length} registros; exporte o XLSX para ver todos.` : ""}</p>
+                {detail && (
+                  <div className="mt-3 rounded-md border bg-background p-3" aria-live="polite">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <h4 className="min-w-0 truncate font-mono text-sm font-bold">{detail.Código} <span className="font-sans font-normal text-muted-foreground">· {detail.Origem}</span></h4>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(null)}>Fechar</Button>
+                    </div>
+                    <dl className="mt-2 grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                      {columns.filter((c) => c !== "Código" && c !== "Origem").map((c) => (
+                        <div key={c} className={`min-w-0 ${c === "Endereço completo" ? "sm:col-span-2" : ""}`}>
+                          <dt className="text-muted-foreground">{c}</dt>
+                          <dd className={`break-words font-medium ${detail[c] === NOT_INFORMED ? "font-normal text-muted-foreground" : ""} ${detail[c] === OUTSIDE ? "text-outside" : ""}`}>{detail[c]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
               </>
             )}
           </div>

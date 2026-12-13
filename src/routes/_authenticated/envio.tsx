@@ -100,7 +100,7 @@ function Page() {
         ))}
       </div>
       <section aria-label="Selecionar pacotes para a folha" className="space-y-3 rounded-md border bg-card p-4">
-        <div><h2 className="font-semibold">Bipar ou colar BRs/AWBs</h2><p className="text-sm text-muted-foreground">Seleciona apenas os pacotes disponíveis na base para {name}. Não cadastra pacotes nem confirma devolução.</p></div>
+        <div><h2 className="font-semibold">Bipar ou colar BRs/AWBs</h2><p className="text-sm text-muted-foreground">{"\n"}</p></div>
         <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); selectCodes(scan, true); }}>
           <label className="min-w-0 flex-1 space-y-1 text-sm font-medium">Bipar BR/AWB
             <Input ref={scanRef} value={scan} onChange={(e) => setScan(e.target.value)} placeholder="Bipe ou digite e pressione Enter" autoComplete="off" /></label>

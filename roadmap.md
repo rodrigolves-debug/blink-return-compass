@@ -26,6 +26,7 @@
 - [x] Adicionar código da equipe ao cadastro e liberar a equipe com validação protegida; bloqueio antes dos carregamentos e telas verificadas.
 - [x] Garantir autoria por e-mail nos novos eventos; 109 testes passaram, cadastro/código simulados e painel/histórico com conta real verificados, sem criar conta ou dados de teste.
 - [x] Pesquisa em lote de AWBs no Histórico com resumo, não encontrados e exportação XLSX; somente leitura.
+- [x] Seleção na folha por bipagem e colagem em lote de BRs/AWBs disponíveis, com aviso dos indisponíveis; testes e desktop/celular verificados sem gravar dados.
 
 - [x] Registrar pacotes fora da viagem com sinal e som próprios e coluna "Está na viagem?" nas planilhas.
 - [x] Sons e luzes distintos por evento (recebido, fora da viagem, duplicado, erro) em Recebimento e Devoluções, com aviso de áudio bloqueado.
